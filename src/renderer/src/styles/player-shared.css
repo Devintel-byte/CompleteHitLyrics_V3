@@ -1,0 +1,10 @@
+.player-like { --u: clamp(6px, 0.5vw + 0.5vh, 16px); --radius: 14px; --ink: #fff8ec; --ink-dim: rgba(255,248,236,.72); --surface: #1e1236; --wrong: #ff4d4d; --display: 'Anton', 'Impact', sans-serif; background: radial-gradient(120% 90% at 10% 0%, #2a1250 0%, #0b0614 60%); color: var(--ink); }
+.player-like .display { font-family: var(--display); text-transform: uppercase; letter-spacing: .02em; margin: 0; line-height: 1; }
+.player-like .title { font-size: calc(var(--u) * 4); }
+.player-like .warn { color: var(--wrong); font-weight: 800; }
+/* ------------------------------------------------------------------ operator / errors */
+.player-like .panel { background: rgba(20, 12, 38, 0.92); border: 2px solid rgba(255, 248, 236, 0.2); border-radius: calc(var(--radius) * 1.4); padding: calc(var(--u) * 3.5); max-width: min(92vw, calc(var(--u) * 110)); display: flex; flex-direction: column; gap: calc(var(--u) * 2); align-items: center; }
+.player-like .panel p { margin: 0; font-weight: 600; font-size: calc(var(--u) * 2.4); color: var(--ink-dim); white-space: pre-line; }
+.player-like .pin-dots { display: flex; gap: calc(var(--u) * 1.4); min-height: calc(var(--u) * 3); }
+.player-like .pin-dots span { width: calc(var(--u) * 2.4); height: calc(var(--u) * 2.4); border-radius: 50%; border: 3px solid var(--ink-dim); }
+.player-like .pin-dots span.on { background: var(--ink); border-color: var(--ink); }

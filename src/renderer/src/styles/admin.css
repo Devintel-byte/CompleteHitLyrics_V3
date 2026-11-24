@@ -1,0 +1,330 @@
+@import 'tailwindcss';
+@import '@fontsource-variable/archivo';
+@import '@fontsource-variable/schibsted-grotesk';
+@import './tokens.css';
+
+/*
+ * The operator console. Read at arm's length, used in a hurry, so it is dense and literal where the
+ * booth is loud and sparse. Both windows share the palette, the type system and the button.
+ */
+@theme inline {
+  --font-sans: var(--body);
+  --font-display: var(--display);
+
+  --color-page: var(--bg);
+  --color-page-2: var(--bg-2);
+  --color-surface: var(--surface);
+  --color-surface-2: var(--surface-2);
+  --color-surface-3: var(--surface-3);
+  --color-ink: var(--ink);
+  --color-ink-dim: var(--ink-dim);
+  --color-ink-faint: var(--ink-faint);
+  --color-line: var(--line);
+  --color-line-strong: var(--line-strong);
+  --color-brand: var(--primary);
+  --color-brand-ink: var(--primary-ink);
+  --color-brand-soft: var(--primary-soft);
+  --color-accent: var(--accent);
+  --color-accent-ink: var(--accent-ink);
+  --color-accent-soft: var(--accent-soft);
+  --color-hot: var(--hot);
+  --color-hot-ink: var(--hot-ink);
+  --color-good: var(--correct);
+  --color-good-soft: var(--correct-soft);
+  --color-bad: var(--wrong);
+  --color-bad-soft: var(--wrong-soft);
+  --color-outline: var(--outline);
+}
+
+html { font-size: calc(16px * var(--font-scale)); }
+html, body, #root { height: 100%; margin: 0; }
+body {
+  background: var(--bg);
+  color: var(--ink);
+  font-family: var(--body);
+  font-weight: var(--font-weight);
+  scrollbar-color: var(--line-strong) transparent;
+}
+:focus-visible { outline: 3px solid var(--focus); outline-offset: 2px; }
+::selection { background: var(--primary); color: var(--primary-ink); }
+
+/* The console unit: used for --notch, --press and the fluid rhythm at desk distance. */
+.admin-root { --u-base: 11px; }
+
+/* ------------------------------------------------------------------ type */
+.h-display {
+  font-family: var(--display);
+  font-variation-settings: 'wdth' var(--display-wide), 'wght' var(--display-weight);
+  font-weight: var(--display-weight);
+  text-transform: uppercase;
+  letter-spacing: -0.015em;
+  line-height: 0.95;
+}
+.h-section {
+  font-family: var(--display);
+  font-variation-settings: 'wdth' 106, 'wght' 700;
+  font-weight: 700;
+  letter-spacing: -0.005em;
+}
+
+/* ------------------------------------------------------------------ rail */
+.rail {
+  background: var(--bg-2);
+  border-right: 2px solid var(--line);
+}
+.rail-mark {
+  font-family: var(--display);
+  font-variation-settings: 'wdth' 125, 'wght' 900;
+  font-weight: 900;
+  text-transform: uppercase;
+  line-height: 0.82;
+  letter-spacing: -0.02em;
+  color: var(--ink);
+}
+.rail-mark em { font-style: normal; color: var(--primary); display: block; }
+
+.nav-item {
+  position: relative;
+  display: flex;
+  align-items: center;
+  gap: 0.7rem;
+  min-height: 2.5rem;
+  padding: 0 0.75rem 0 0.9rem;
+  border-radius: 0;
+  color: var(--ink-dim);
+  font-weight: 600;
+  font-size: 0.9rem;
+  text-align: left;
+  cursor: pointer;
+  transition: color var(--speed) var(--ease), background var(--speed) var(--ease);
+}
+.nav-item:hover { color: var(--ink); background: color-mix(in srgb, var(--ink) 6%, transparent); }
+.nav-item[data-active='true'] { color: var(--ink); background: var(--surface); }
+/* A cut mark rather than a filled pill: the same device as the song timeline. */
+.nav-item[data-active='true']::before {
+  content: '';
+  position: absolute;
+  left: 0; top: 0; bottom: 0;
+  width: 4px;
+  background: var(--primary);
+}
+
+/* ------------------------------------------------------------------ panels */
+.panel {
+  position: relative;
+  background: var(--surface);
+  border: 2px solid var(--line);
+  clip-path: polygon(0 0, calc(100% - 18px) 0, 100% 18px, 100% 100%, 0 100%);
+}
+.panel-flat {
+  background: var(--surface);
+  border: 2px solid var(--line);
+  border-radius: calc(0.35rem * var(--radius-scale));
+}
+.panel-head {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  justify-content: space-between;
+  gap: 0.75rem;
+  padding: 0.85rem 1.1rem;
+  border-bottom: 2px solid var(--line);
+}
+.panel-body { padding: 1.1rem; }
+
+/* ------------------------------------------------------------------ controls */
+.btn {
+  --btn-bg: var(--primary);
+  --btn-ink: var(--primary-ink);
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  gap: 0.45rem;
+  min-height: 2.4rem;
+  padding: 0 0.95rem;
+  border: 2px solid var(--outline);
+  border-radius: calc(0.3rem * var(--radius-scale));
+  background: var(--btn-bg);
+  color: var(--btn-ink);
+  font: inherit;
+  font-weight: 700;
+  font-size: 0.875rem;
+  cursor: pointer;
+  /* Hard offset, zero blur: the control sits on top of its own shadow. */
+  box-shadow: 3px 3px 0 0 var(--outline);
+  transform: translate(0, 0);
+  transition: transform var(--speed-fast) var(--ease), box-shadow var(--speed-fast) var(--ease), filter var(--speed-fast) var(--ease);
+}
+.btn:hover:not(:disabled) { filter: brightness(1.08); }
+.btn:active:not(:disabled) { transform: translate(3px, 3px); box-shadow: 0 0 0 0 var(--outline); }
+.btn:disabled { opacity: 0.4; cursor: not-allowed; box-shadow: 3px 3px 0 0 var(--outline); }
+.btn-secondary { --btn-bg: var(--surface-2); --btn-ink: var(--ink); border-color: var(--line-strong); box-shadow: 3px 3px 0 0 var(--line); }
+.btn-secondary:active:not(:disabled) { box-shadow: 0 0 0 0 var(--line); }
+.btn-danger { --btn-bg: var(--wrong); --btn-ink: var(--wrong-ink); }
+.btn-ghost {
+  --btn-bg: transparent; --btn-ink: var(--ink-dim);
+  border-color: transparent; box-shadow: none;
+}
+.btn-ghost:hover:not(:disabled) { background: color-mix(in srgb, var(--ink) 8%, transparent); color: var(--ink); filter: none; }
+.btn-ghost:active:not(:disabled) { transform: translate(1px, 1px); box-shadow: none; }
+
+.field-input {
+  min-height: 2.4rem;
+  width: 100%;
+  padding: 0 0.7rem;
+  background: var(--bg);
+  color: var(--ink);
+  border: 2px solid var(--line);
+  border-radius: calc(0.3rem * var(--radius-scale));
+  font: inherit;
+  outline: none;
+  transition: border-color var(--speed) var(--ease);
+}
+.field-input:focus { border-color: var(--primary); }
+.field-input:disabled { opacity: 0.55; }
+textarea.field-input { min-height: 4.5rem; padding: 0.5rem 0.7rem; resize: vertical; }
+
+/* Native range, kept native: it is genuinely the right control and it is what the tests drive. */
+input[type='range'] { accent-color: var(--primary); height: 1.5rem; width: 100%; cursor: pointer; }
+input[type='color'] {
+  -webkit-appearance: none; appearance: none;
+  width: 3rem; height: 2.2rem; padding: 2px; cursor: pointer;
+  background: var(--bg); border: 2px solid var(--line); border-radius: calc(0.25rem * var(--radius-scale));
+}
+input[type='color']::-webkit-color-swatch-wrapper { padding: 0; }
+input[type='color']::-webkit-color-swatch { border: none; border-radius: 2px; }
+
+/* ------------------------------------------------------------------ status marks */
+.tag {
+  display: inline-flex;
+  align-items: center;
+  gap: 0.3rem;
+  padding: 0.1rem 0.5rem;
+  border: 2px solid currentColor;
+  border-radius: 999px;
+  font-size: 0.7rem;
+  font-weight: 700;
+  letter-spacing: 0.01em;
+}
+
+/* The cut bar: the product's own structure, reused as the section rule. */
+.cut-rule {
+  height: 3px;
+  background: repeating-linear-gradient(90deg, var(--line) 0 14px, transparent 14px 22px);
+  position: relative;
+}
+.cut-rule::after {
+  content: '';
+  position: absolute;
+  left: var(--cut-at, 62%);
+  top: -4px;
+  bottom: -4px;
+  width: 3px;
+  background: var(--primary);
+}
+
+/* ------------------------------------------------------------------ radix */
+.overlay {
+  position: fixed;
+  inset: 0;
+  background: color-mix(in srgb, var(--bg) 82%, transparent);
+  z-index: 40;
+}
+.modal {
+  position: fixed;
+  left: 50%; top: 50%;
+  transform: translate(-50%, -50%);
+  width: min(34rem, calc(100vw - 2rem));
+  max-height: calc(100vh - 2rem);
+  overflow: auto;
+  background: var(--surface);
+  border: 2px solid var(--line-strong);
+  box-shadow: 10px 10px 0 0 var(--outline-deep);
+  z-index: 50;
+  clip-path: polygon(0 0, calc(100% - 22px) 0, 100% 22px, 100% 100%, 0 100%);
+}
+.modal[data-state='open'] { animation: modal-in var(--speed) var(--ease-pop); }
+
+.select-content {
+  background: var(--surface);
+  border: 2px solid var(--line-strong);
+  box-shadow: 5px 5px 0 0 var(--outline);
+  z-index: 60;
+  overflow: hidden;
+  border-radius: calc(0.3rem * var(--radius-scale));
+}
+.select-item {
+  display: flex;
+  align-items: center;
+  gap: 0.5rem;
+  padding: 0.45rem 0.8rem;
+  font-size: 0.875rem;
+  cursor: pointer;
+  outline: none;
+}
+.select-item[data-highlighted] { background: var(--primary); color: var(--primary-ink); }
+
+.switch-track {
+  position: relative;
+  width: 2.6rem;
+  height: 1.45rem;
+  flex: none;
+  background: var(--surface-3);
+  border: 2px solid var(--line-strong);
+  border-radius: 999px;
+  cursor: pointer;
+  transition: background var(--speed) var(--ease), border-color var(--speed) var(--ease);
+}
+.switch-track[data-state='checked'] { background: var(--primary); border-color: var(--primary); }
+.switch-thumb {
+  display: block;
+  width: 0.95rem;
+  height: 0.95rem;
+  background: var(--ink);
+  border-radius: 999px;
+  transform: translateX(0.15rem);
+  transition: transform var(--speed) var(--ease-pop), background var(--speed) var(--ease);
+}
+.switch-track[data-state='checked'] .switch-thumb { transform: translateX(1.3rem); background: var(--primary-ink); }
+
+.tip {
+  background: var(--ink);
+  color: var(--bg);
+  padding: 0.25rem 0.5rem;
+  font-size: 0.75rem;
+  font-weight: 600;
+  border-radius: 3px;
+  z-index: 70;
+}
+
+/* ------------------------------------------------------------------ notices */
+.notice {
+  display: flex;
+  gap: 0.6rem;
+  padding: 0.75rem 0.9rem;
+  background: var(--surface);
+  border: 2px solid var(--line-strong);
+  border-left-width: 6px;
+  box-shadow: 5px 5px 0 0 var(--outline-deep);
+  white-space: pre-line;
+  font-size: 0.85rem;
+  font-weight: 600;
+  animation: notice-in var(--speed) var(--ease-pop) both;
+}
+.notice-ok { border-left-color: var(--correct); }
+.notice-error { border-left-color: var(--wrong); }
+.notice-info { border-left-color: var(--accent); }
+
+@keyframes notice-in {
+  from { opacity: 0; transform: translateX(14px); }
+  to { opacity: 1; transform: none; }
+}
+@keyframes modal-in {
+  from { opacity: 0; transform: translate(-50%, -48%) scale(0.98); }
+  to { opacity: 1; transform: translate(-50%, -50%) scale(1); }
+}
+
+@media (prefers-reduced-motion: reduce) {
+  .notice, .modal[data-state='open'] { animation: none; }
+  .btn, .nav-item, .switch-track, .switch-thumb { transition: none; }
+}

@@ -1,0 +1,177 @@
+/*
+ * The public leaderboard. Read from across a room by people who are not looking for it, so the
+ * leader is a headline and everyone else is a clean list. No controls, no cursor, no motion loops.
+ */
+@import '@fontsource-variable/archivo';
+@import '@fontsource-variable/schibsted-grotesk';
+@import './tokens.css';
+
+* { box-sizing: border-box; }
+html, body, #root { height: 100%; margin: 0; }
+body {
+  background: var(--bg);
+  color: var(--ink);
+  font-family: var(--body);
+  font-size: calc(var(--u) * 1.8);
+  font-weight: var(--font-weight);
+  overflow: hidden;
+  user-select: none;
+  cursor: none;
+}
+
+.board-stage {
+  position: relative;
+  height: 100%;
+  display: grid;
+  grid-template-rows: auto 1fr auto;
+  gap: calc(var(--u) * 2);
+  padding: calc(var(--u) * 3) calc(var(--u) * 4);
+  isolation: isolate;
+}
+.board-bg {
+  position: absolute;
+  inset: 0;
+  z-index: -1;
+  overflow: hidden;
+  background: radial-gradient(130% 95% at 50% -15%, color-mix(in srgb, var(--surface) 80%, transparent) 0%, transparent 62%), var(--bg);
+}
+.board-bg::after {
+  content: '';
+  position: absolute;
+  inset: 0;
+  background-image: radial-gradient(color-mix(in srgb, var(--ink) 14%, transparent) 1.5px, transparent 1.5px);
+  background-size: calc(var(--u) * 3) calc(var(--u) * 3);
+  opacity: 0.35;
+  mask-image: radial-gradient(120% 90% at 50% 0%, #000 0%, transparent 72%);
+}
+.board-bg img { position: absolute; inset: 0; width: 100%; height: 100%; object-fit: cover; opacity: 0.2; }
+
+/* ------------------------------------------------------------------ header */
+.board-head {
+  display: flex;
+  align-items: center;
+  gap: calc(var(--u) * 2.5);
+  border-bottom: 3px solid var(--line);
+  padding-bottom: calc(var(--u) * 1.6);
+}
+.board-logo { height: calc(var(--u) * 6); width: auto; object-fit: contain; }
+.board-title {
+  margin: 0;
+  font-family: var(--display);
+  font-variation-settings: 'wdth' 125, 'wght' 900;
+  font-weight: 900;
+  font-size: calc(var(--u) * 5.4);
+  line-height: 0.9;
+  letter-spacing: -0.02em;
+  text-transform: uppercase;
+  color: var(--ink);
+}
+
+/* ------------------------------------------------------------------ body */
+.board-body {
+  display: grid;
+  grid-template-columns: minmax(0, 0.9fr) minmax(0, 1.1fr);
+  gap: calc(var(--u) * 3);
+  align-items: start;
+  min-height: 0;
+  overflow: hidden;
+}
+.board-body:has(> :only-child) { grid-template-columns: 1fr; }
+
+/* The leader: the one piece of boldness on the screen. */
+.board-leader {
+  display: grid;
+  gap: calc(var(--u) * 0.4);
+  padding: calc(var(--u) * 2.4) calc(var(--u) * 2.6);
+  background: var(--surface);
+  border: 3px solid var(--primary);
+  clip-path: polygon(0 0, calc(100% - var(--notch)) 0, 100% var(--notch), 100% 100%, 0 100%);
+}
+.board-leader-rank {
+  font-size: calc(var(--u) * 1.7);
+  font-weight: 700;
+  letter-spacing: 0.04em;
+  color: var(--primary);
+}
+.board-leader-name {
+  font-family: var(--display);
+  font-variation-settings: 'wdth' 112, 'wght' 800;
+  font-weight: 800;
+  font-size: calc(var(--u) * 4.4);
+  line-height: 1;
+  text-transform: uppercase;
+  overflow: hidden;
+  text-overflow: ellipsis;
+  white-space: nowrap;
+}
+.board-leader-score {
+  font-family: var(--display);
+  font-variation-settings: 'wdth' 125, 'wght' 900;
+  font-weight: 900;
+  font-size: calc(var(--u) * 9);
+  line-height: 0.88;
+  color: var(--primary);
+}
+.board-leader-meta { font-size: calc(var(--u) * 2); color: var(--ink-dim); }
+
+.board-list {
+  list-style: none;
+  margin: 0;
+  padding: 0;
+  display: grid;
+  gap: calc(var(--u) * 0.7);
+  align-content: start;
+  min-height: 0;
+  overflow: hidden;
+}
+.board-list.cols-2 { grid-template-columns: 1fr 1fr; grid-auto-flow: column; grid-template-rows: repeat(9, auto); column-gap: calc(var(--u) * 2.5); }
+
+.board-entry {
+  display: grid;
+  grid-template-columns: calc(var(--u) * 3.6) minmax(0, 1fr) calc(var(--u) * 3.4) auto;
+  align-items: baseline;
+  gap: calc(var(--u) * 1.4);
+  padding: calc(var(--u) * 0.7) calc(var(--u) * 1.4);
+  border-bottom: 2px solid var(--line);
+  font-size: calc(var(--u) * 2.4);
+}
+.board-rank { color: var(--ink-faint); font-weight: 700; text-align: right; }
+.board-who { overflow: hidden; text-overflow: ellipsis; white-space: nowrap; font-weight: 600; }
+.board-correct { color: var(--accent); text-align: right; font-weight: 600; }
+.board-score {
+  font-family: var(--display);
+  font-variation-settings: 'wdth' 112, 'wght' 800;
+  font-weight: 800;
+  font-size: calc(var(--u) * 2.8);
+  text-align: right;
+  min-width: calc(var(--u) * 7);
+}
+
+.board-empty {
+  align-self: center;
+  justify-self: center;
+  max-width: 24ch;
+  text-align: center;
+  font-size: calc(var(--u) * 3);
+  font-weight: 600;
+  color: var(--ink-dim);
+}
+
+/* ------------------------------------------------------------------ footer */
+.board-foot {
+  display: flex;
+  justify-content: space-between;
+  align-items: center;
+  border-top: 3px solid var(--line);
+  padding-top: calc(var(--u) * 1.2);
+  color: var(--ink-faint);
+  font-size: calc(var(--u) * 1.6);
+  font-weight: 600;
+}
+.board-warn { color: var(--hot); }
+
+/* Podium places get a medal rather than a number; silver and bronze are tinted from the theme. */
+.board-rank .medal-2 { color: color-mix(in srgb, var(--ink) 70%, var(--bg)); }
+.board-rank .medal-3 { color: color-mix(in srgb, var(--hot) 65%, var(--ink)); }
+.board-rank svg { color: var(--primary); }
+.board-leader-rank { display: inline-flex; align-items: center; gap: calc(var(--u) * 0.5); }

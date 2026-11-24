@@ -1,0 +1,25 @@
+{
+  "extends": "./tsconfig.base.json",
+  "compilerOptions": {
+    "composite": true,
+    "types": [
+      "node"
+    ],
+    "lib": [
+      "ES2023"
+    ],
+    "noEmit": false,
+    "emitDeclarationOnly": true,
+    "outDir": ".tsbuild/node"
+  },
+  "include": [
+    "src/main/**/*",
+    "src/preload/**/*",
+    "src/shared/**/*",
+    "electron.vite.config.ts",
+    "vitest.config.ts",
+    "tests/integration/**/*",
+    "tests/helpers/**/*",
+    "scripts/**/*.ts"
+  ]
+}

@@ -1,0 +1,36 @@
+appId: ng.completethehit.booth
+productName: Complete the Hit
+copyright: Copyright © Complete the Hit
+directories:
+  output: release/${version}
+  buildResources: build
+files:
+  - out/**
+  - package.json
+  - "!**/*.map"
+asar: true
+asarUnpack:
+  - "**/node_modules/better-sqlite3/**"
+# better-sqlite3 v13 ships Node-API prebuilds (incl. win32-x64); no native rebuild is needed.
+npmRebuild: false
+nodeGypRebuild: false
+win:
+  target:
+    - target: nsis
+      arch: [x64]
+  icon: build/icon.png
+  # Unsigned unless a certificate is configured (see docs/DEPLOYMENT.md). Never described as signed otherwise.
+  signAndEditExecutable: true
+nsis:
+  oneClick: false
+  perMachine: true
+  allowToChangeInstallationDirectory: true
+  createDesktopShortcut: true
+  createStartMenuShortcut: true
+  shortcutName: Complete the Hit
+  # Application data lives in %APPDATA%\Complete the Hit and is never removed by uninstall or update.
+  deleteAppDataOnUninstall: false
+  artifactName: Complete-the-Hit-Setup-${version}.${ext}
+linux:
+  target: [dir]
+  category: Game
