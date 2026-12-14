@@ -17,7 +17,7 @@ const SAMPLE = fixtureAudioDir();
 /** Fast timings for automated runs; real-time verification on hardware uses defaults (see docs/TESTING.md). */
 export const FAST: Settings = {
   ...DEFAULT_SETTINGS,
-  gameplay: { ...DEFAULT_SETTINGS.gameplay, warmupMs: 500, countdownFrom: 1, countdownStepMs: 400, answerMs: 3000, feedbackMs: 500, resultsResetMs: 5000, shuffleOptions: false },
+  gameplay: { ...DEFAULT_SETTINGS.gameplay, warmupMs: 500, answerMs: 3000, feedbackMs: 500, resultsResetMs: 5000, shuffleOptions: false },
   audio: { ...DEFAULT_SETTINGS.audio, musicVolume: 0, uiVolume: 0 },
 };
 

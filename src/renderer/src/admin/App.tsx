@@ -3,6 +3,7 @@ import { Gauge, Images, Monitor, Palette, Playlist, Sliders, Trophy, UsersThree,
 import type { Icon } from '@phosphor-icons/react';
 import { DEFAULT_SETTINGS } from '@shared/settings';
 import { useTheme } from '../lib/use-theme';
+import { BRAND } from '../lib/brand';
 import { Button, NoticeProvider, SettingsProvider, admin, useLoad, useRun } from './ui';
 import { SongsSection } from './sections/Songs';
 import { PacksSection } from './sections/Packs';
@@ -97,7 +98,10 @@ function Shell() {
     <div className="admin-root flex h-full overflow-hidden">
       <nav className="rail flex w-56 shrink-0 flex-col py-4" aria-label="Sections">
         <div className="px-4 pb-5">
-          <p className="rail-mark text-[1.35rem]">Complete<em>the Hit</em></p>
+          {/* Both tones are rendered; the theme's light/dark mode decides which one shows. */}
+          <img className="rail-logo on-dark" src={BRAND.logoOnDark} alt={BRAND.eventName} />
+          <img className="rail-logo on-light" src={BRAND.logoOnLight} alt={BRAND.eventName} />
+          <p className="rail-mark mt-2.5 text-[0.82rem] whitespace-nowrap">Complete the Hit</p>
         </div>
 
         <div className="flex min-h-0 flex-1 flex-col gap-5 overflow-y-auto">

@@ -8,7 +8,7 @@
 | Integration (38) | `npm run test:integration` | Real services + real SQLite in temp folders |
 | End-to-end (16) | `npm run test:e2e` (Linux: `xvfb-run -a npm run test:e2e`) | The real Electron app (built bundle), plus the packaged build if `npm run package:dir` was run |
 
-E2E tests prepare a data folder through the real services with **short timings** (0.5 s warm-up, 1-step countdown, 0.8 s listening, 3 s answers) so a full five-song session takes about 15 s. Production defaults are checked by unit and integration tests and must be verified in real time on the booth (below).
+E2E tests prepare a data folder through the real services with **short timings** (0.5 s warm-up, 0.8 s listening, 3 s answers) so a full five-song session takes about 15 s. Production defaults are checked by unit and integration tests and must be verified in real time on the booth (below).
 
 ## Requirement coverage
 

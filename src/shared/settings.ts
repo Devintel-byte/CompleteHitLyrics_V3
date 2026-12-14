@@ -13,8 +13,6 @@ export const SettingsSchema = z.object({
   gameplay: z.object({
     songsPerSession: z.number().int().min(1).max(10),
     warmupMs: z.number().int().min(500).max(10000),
-    countdownFrom: z.number().int().min(1).max(5),
-    countdownStepMs: z.number().int().min(400).max(2000),
     answerMs: z.number().int().min(2000).max(30000),
     correctPoints: z.number().int().min(0).max(100000),
     maxSpeedBonus: z.number().int().min(0).max(100000),
@@ -28,7 +26,6 @@ export const SettingsSchema = z.object({
     musicVolume: z.number().min(0).max(1),
     uiVolume: z.number().min(0).max(1),
     sfxEnabled: z.boolean(),
-    countdownSounds: z.boolean(),
   }),
   confetti: z.object({
     enabled: z.boolean(),
@@ -115,8 +112,6 @@ export const DEFAULT_SETTINGS: Settings = {
   gameplay: {
     songsPerSession: 5,
     warmupMs: 2000,
-    countdownFrom: 3,
-    countdownStepMs: 1000,
     answerMs: 5000,
     correctPoints: 1000,
     maxSpeedBonus: 500,
@@ -126,12 +121,12 @@ export const DEFAULT_SETTINGS: Settings = {
     nicknameMaxLength: 16,
     shuffleOptions: true,
   },
-  audio: { musicVolume: 0.9, uiVolume: 0.6, sfxEnabled: true, countdownSounds: true },
+  audio: { musicVolume: 0.9, uiVolume: 0.6, sfxEnabled: true },
   confetti: {
     enabled: true,
     durationMs: 1800,
     intensity: 6,
-    colors: ['#FFB800', '#00C26E', '#FF3D7F', '#3DA5FF', '#FFFFFF'],
+    colors: ['#0051FF', '#6FB2FF', '#FFFFFF', '#19D9A0', '#3D6BFF'],
     sound: true,
     reducedMotion: 'burst-small',
   },

@@ -1,4 +1,4 @@
-# Design system — "Backstage Pass"
+# Design system — Fuze Festival
 
 What the design is for, and why it looks the way it does. Read this before changing the look of
 anything, so the three windows keep speaking with one voice.
@@ -9,6 +9,10 @@ An offline touchscreen quiz booth that travels to live events. A player hears a 
 song, **the music cuts** at a missing lyric, three answers appear, and they have seconds to choose.
 A crowd watches a leaderboard on a screen beside the booth. One operator runs the whole thing from a
 dashboard on the same machine.
+
+This edition is branded for **Fuze Festival** (the event), sponsored by **Stanbic IBTC Pension
+Managers**. The artwork lives in `src/renderer/src/assets/brand/` and is referenced only through
+`src/renderer/src/lib/brand.ts`.
 
 Two audiences, with opposite needs:
 
@@ -23,74 +27,88 @@ button, and almost nothing else.
 
 ## The concept
 
-**Backstage Pass** — the vernacular of event tickets and stage equipment. Flat screen-printed
-colour, hard-edged shadows, ticket-stub panels, chunky pressable controls.
+**The lean.** The Fuze wordmark is built from parallelograms leaning forward, about 27° off
+vertical, and the stage artwork repeats that slant in its light bands. That slant is the one device
+the interface spends its boldness on:
 
-The recurring structural device is **the cut**: a segmented bar showing listen → CUT → reveal. It is
-the product's core idea and its core data model, so it earns its place as decoration-free structure.
-It appears on the listening screen, in the song timeline editor, and as the rule that separates
-sections of the dashboard.
+- Buttons, answer cards, HUD chips, leaderboard rows and the leader slab lean at `--lean` (−12°), a
+  gentler share of the logo's angle, because they carry text.
+- Thin marks lean at the logo's full `--lean-hard` (−27°): the round ticks, the equaliser bars and
+  the cut marker.
+- The fill is drawn on a skewed `::before`, so text stays upright and focus rings, fills and pressed
+  states follow the slanted shape.
 
-### What this replaces, and why
+**The cut** is still the product's structural idea: a track that runs and stops dead at a leaning
+sky-blue marker, on the attract poster and the listening screen.
 
-The previous look was dark purple with amber, blurred colour blobs, frosted-glass cards, a gradient
-headline and an icon in every card title. Every one of those is a default rather than a decision,
-and together they read as generic. The ticket-and-console language is specific to where this
-product physically lives.
+### Two scenes
+
+| Scene | When | Background | Logos |
+|---|---|---|---|
+| **Photo** | A player's run, from loading the first song to the final save | The festival stage artwork at full strength | Already in the artwork: Fuze top-left, Stanbic bottom-right. Layouts keep both corners clear; nothing is added |
+| **Field** | Attract, name entry, instructions, results, leaderboard, operator and error screens, and the leaderboard display | A navy gradient warming to Fuze blue bottom-right, crossed by three leaning light bands drawn from the artwork | Placed explicitly in the same corners: the Fuze mark top-left (the attract poster uses it as its hero instead) and a "Sponsored by" Stanbic lockup bottom-right |
+
+In the photo scene the HUD sits top-right, level with the Fuze mark. Answers start below 23vh, where
+the mark ends, the timer sits mid-right above the sponsor lockup, and on the reveal the missing
+lyric takes the timer's place.
 
 ## Colour
 
-Taken from the Moving Surface brand (maroon `#800000`, scarlet `#FF2400`) rather than invented.
+Sampled from the festival artwork. This is the **Fuze Festival** preset, the default theme.
 
 | Token | Value | Job |
 |---|---|---|
-| `ink` | `#140A0A` | Warm near-black. Brown-biased, never blue-black |
-| `oxblood` | `#3D1113` | Panel and field colour — the brand maroon, darkened |
-| `bone` | `#F4EDE2` | Text. Warm off-white, never pure white |
-| `gold` | `#F0B429` | The action colour: primary buttons, scores, what the eye lands on |
-| `jade` | `#1FA37A` | Correct |
-| `scarlet` | `#FF2400` | Wrong, and the brand accent |
+| `bg` | `#040B2A` | Night navy: the artwork's top-left |
+| `surface` | `#0B1D5C` | Panels, keys, chips |
+| `ink` | `#FFFFFF` | Text and the timer ring. The logo is white on blue, so the type is too |
+| `primary` | `#0051FF` | Fuze blue, exactly the logo's. The action colour |
+| `accent` / `hot` | `#6FB2FF` | Sky blue from the Stanbic shield: the cut marker, focus, the current round |
+| `correct` | `#19D9A0` | Correct |
+| `wrong` | `#FF4A68` | Wrong, and the last two seconds of the timer |
 
-The brand reds are the **field**; gold is the **action**. That ordering is what keeps the palette
-from collapsing into "dark app with one bright accent".
+**Fuze blue is a fill, never text.** At 3.4:1 on navy it is too dark to read as type, but as a
+button, the score chip, the answer-number keys or the leader slab it carries white text at full
+contrast. Scores and big numbers are white.
 
-Only eight colours are ever chosen by hand (see **Theme & look**). Dim text, borders, hover states
-and the readable ink on coloured buttons are derived from them, so no theme can produce unreadable
-text.
+Answer cards are white with the theme's darkest navy as ink, so the three choices are the
+brightest thing on the stage.
+
+Only eight colours are ever chosen by hand (see **Theme & look**). Dim text, borders, hover states,
+answer-card colours and the readable ink on coloured buttons are derived from them, so no theme can
+produce unreadable text. The older presets (Backstage, Afterparty…) remain available.
 
 ## Type
 
 | Role | Face | Setting |
 |---|---|---|
-| Display | **Archivo Variable** | `wdth` 112–125, `wght` 800–900 |
+| Display | **Archivo Variable**, italic | `wdth` 112–125, `wght` 850–900, uppercase |
 | Text and UI | **Schibsted Grotesk Variable** | `wght` 400–700 |
 
-Archivo is set **wide and heavy** — a scoreboard silhouette. This is deliberately the opposite of
-the condensed-Impact look (Anton, Oswald, Bebas) that is the stock choice for anything loud, and it
-reads better at a glance across a room than condensed type does.
+Archivo is set **wide, heavy and italic**: the same posture as the FESTIVAL lettering under the
+wordmark, and a scoreboard silhouette that reads across a room. Body text stays upright so answers
+are quick to read.
 
 Figures are tabular anywhere numbers are compared: scores, ranks, timers, table columns.
 
 ## Structure
 
-- **Ticket stubs.** Panels have one clipped corner and a flat fill. No frosted glass, no soft grey
-  shadow, no gradient washes.
-- **Hard shadows.** Offset, zero blur, in a darker tone of the surface. Controls collapse onto the
-  shadow when pressed, so they feel physical.
-- **Cards are earned.** Rounded panels are for things that really are cards: theme swatches, display
-  sketches, leaderboard stubs. Everything else is a band with a stub header and a rule.
+- **Leaning surfaces, flat fills.** No offset shadows, no frosted glass. Translucent navy behind
+  chips and captions keeps them legible on the artwork.
+- **One glow.** The single call to action on a screen (PLAY, LET'S GO, NEXT PLAYER) and the
+  leaderboard's leader carry a soft blue glow, like a stage light. Nothing else does.
+- **Pressing** scales a control down slightly and darkens its fill.
 - **Alignment.** The dashboard is left-aligned throughout. The booth is centred, because it is a
-  stage.
+  stage, except the answer screens, which read left to right with the timer beside them.
 
 ## Motion
 
-One orchestrated moment: **the cut**. Everything else responds to a person's action — a press, an
+One orchestrated moment: **the cut**. Everything else responds to a person's action: a press, an
 open, a confirm. No entrance animations on load, no hover lift on every card. All of it collapses to
 nothing under `prefers-reduced-motion` or the operator's reduced-motion setting.
 
 ## Things deliberately avoided
 
-These are the tells of templated design, and each one was present in the previous version:
+These are the tells of templated design, kept out of every window:
 
 - Tracked-out ALL-CAPS eyebrow labels above headings
 - An icon in every card title

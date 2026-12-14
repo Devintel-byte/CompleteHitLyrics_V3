@@ -12,7 +12,7 @@ The dashboard is **not** password protected: anyone who can reach the keyboard o
 
 ## What players see
 
-Attract → name (on-screen keyboard; any nickname up to 16 characters, duplicates allowed) → instructions → for each of 5 rounds: warm-up message, 3-2-1 countdown, **LISTEN…**, **COMPLETE IT** with three answers and a timer, then **CORRECT!**, **NOT QUITE** or **TIME'S UP** with the lyric reveal → results with score, correct count and rank → **NEXT PLAYER**. Results reset automatically after 20 seconds.
+Attract → name (on-screen keyboard; any nickname up to 16 characters, duplicates allowed) → instructions → for each of 5 rounds: warm-up message (no count-in), **LISTEN…**, **COMPLETE IT** with three answers and a timer, then **CORRECT!**, **NOT QUITE** or **TIME'S UP** with the lyric reveal → results with score, correct count and rank → **NEXT PLAYER**. Results reset automatically after 20 seconds.
 
 ## Operator screens on the booth
 
@@ -115,3 +115,15 @@ review in the song's notes, exactly as for the audio.
 
 The theme applies to the booth screen, the leaderboard display and the dashboard. Saving updates
 every open window at once.
+
+### Fuze Festival branding
+
+The booth ships branded for **Fuze Festival**, sponsored by **Stanbic IBTC Pension Managers**:
+
+- **Fuze Festival** is the default preset (night navy and Fuze blue). A booth whose settings were
+  saved before this branding still has its old theme: choose **Fuze Festival** under Theme and save.
+- During a player's run the screen shows the festival stage artwork, which already carries the Fuze
+  mark (top-left) and the Stanbic lockup (bottom-right). Every other screen, and the leaderboard
+  display, shows the Fuze logo and a "Sponsored by" Stanbic lockup in the same corners.
+- A logo or background chosen under **Logo & words** replaces the Fuze logo on the attract screen and
+  the stage artwork during play. The sponsor lockup always stays.

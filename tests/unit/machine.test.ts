@@ -4,7 +4,7 @@ import { createGameMachine, topState } from '../../src/renderer/src/game/machine
 import { DEFAULT_SETTINGS } from '@shared/settings';
 import { CORRECT_INDEX, FakeAudio, OPT, makeApi, makeBoot, makeDeps } from './fakes';
 
-const G = { warmup: 2000, step: 1000, steps: 3, listen: 3000, answer: 5000, reveal: 2000, hold: 1500 };
+const G = { warmup: 2000, listen: 3000, answer: 5000, reveal: 2000, hold: 1500 };
 
 beforeEach(() => vi.useFakeTimers());
 afterEach(() => vi.useRealTimers());
@@ -37,8 +37,7 @@ async function toAnswering(t: ReturnType<typeof start>) {
 async function advanceRoundToAnswering(t: ReturnType<typeof start>) {
   expect(t.state()).toBe('ROUND_WARMUP');
   await flush(G.warmup);
-  expect(t.state()).toBe('ROUND_COUNTDOWN');
-  await flush(G.step * G.steps);
+  // No count-in between rounds: warm-up leads straight into the music.
   expect(t.state()).toBe('LISTENING');
   await flush(G.listen);
   expect(t.sub()).toContain('presenting');
@@ -69,7 +68,7 @@ describe('game state machine', () => {
     }
     expect(t.state()).toBe('RESULTS');
     expect(t.actor.getSnapshot().context.summary?.finalScore).toBe(5 * 1400);
-    expect(visited.slice(0, 13)).toEqual(['ATTRACT', 'NAME_ENTRY', 'INSTRUCTIONS', 'SESSION_PREPARING', 'ROUND_WARMUP', 'ROUND_COUNTDOWN', 'LISTENING', 'ANSWERING', 'ANSWER_LOCKED', 'REVEAL', 'ROUND_SAVING', 'ROUND_WARMUP', 'ROUND_COUNTDOWN']);
+    expect(visited.slice(0, 13)).toEqual(['ATTRACT', 'NAME_ENTRY', 'INSTRUCTIONS', 'SESSION_PREPARING', 'ROUND_WARMUP', 'LISTENING', 'ANSWERING', 'ANSWER_LOCKED', 'REVEAL', 'ROUND_SAVING', 'ROUND_WARMUP', 'LISTENING', 'ANSWERING']);
     // listening and reveal play exactly the configured segments
     expect(t.audio.segments.slice(0, 2).map((s) => [s.startMs, s.endMs])).toEqual([[1000, 4000], [4000, 6000]]);
   });
@@ -107,7 +106,7 @@ describe('game state machine', () => {
     t.actor.send({ type: 'SUBMIT_NAME', nickname: 'Ada' });
     await flush();
     t.actor.send({ type: 'GO' });
-    await flush(G.warmup + G.step * G.steps + 100);
+    await flush(G.warmup + 100);
     expect(t.state()).toBe('LISTENING');
     t.actor.send({ type: 'ANSWER', optionId: OPT(0, 0), at: performance.now() });
     expect(t.state()).toBe('LISTENING');
@@ -151,7 +150,7 @@ describe('game state machine', () => {
     t.actor.send({ type: 'SUBMIT_NAME', nickname: 'Ada' });
     await flush();
     t.actor.send({ type: 'GO' });
-    await flush(G.warmup + G.step * G.steps + 500);
+    await flush(G.warmup + 500);
     expect(t.state()).toBe('LISTENING');
     t.actor.send({ type: 'INTERRUPTED', reason: 'the machine went to sleep' });
     await flush(0);
@@ -175,24 +174,29 @@ describe('game state machine', () => {
     t.actor.send({ type: 'SUBMIT_NAME', nickname: 'Ada' });
     await flush();
     t.actor.send({ type: 'GO' });
-    await flush(G.warmup + G.step * G.steps + 200);
+    await flush(G.warmup + 200);
     t.audio.interrupt('audio_device_changed');
     await flush(0);
     expect(t.state()).toBe('OPERATOR_REQUIRED');
     expect(t.apiBundle.saved.get(0)?.outcome).toBe('interrupted');
   });
 
-  it('focus loss during countdown restarts the warm-up instead of interrupting', async () => {
+  it('an interruption during warm-up restarts the warm-up instead of interrupting the round', async () => {
     const t = start();
     await flush();
     t.actor.send({ type: 'PLAY' });
     t.actor.send({ type: 'SUBMIT_NAME', nickname: 'Ada' });
     await flush();
     t.actor.send({ type: 'GO' });
-    await flush(G.warmup + 500);
-    expect(t.state()).toBe('ROUND_COUNTDOWN');
+    await flush(G.warmup - 500);
+    expect(t.state()).toBe('ROUND_WARMUP');
     t.actor.send({ type: 'INTERRUPTED', reason: 'the screen was locked' });
     expect(t.state()).toBe('ROUND_WARMUP');
+    // The warm-up starts over, so the music still waits a full warm-up after the interruption.
+    await flush(G.warmup - 100);
+    expect(t.state()).toBe('ROUND_WARMUP');
+    await flush(100);
+    expect(t.state()).toBe('LISTENING');
     expect(t.apiBundle.calls.interrupt).toEqual([]);
   });
 
@@ -319,7 +323,7 @@ describe('minimising the booth', () => {
     // Once it is back on screen the player carries on from where they were.
     t.hidden.value = false;
     t.actor.send({ type: 'GO' });
-    await flush(G.warmup + G.step * G.steps + 500);
+    await flush(G.warmup + 500);
     expect(t.state()).toBe('LISTENING');
   });
 

@@ -1,8 +1,10 @@
 /*
- * The public leaderboard. Read from across a room by people who are not looking for it, so the
- * leader is a headline and everyone else is a clean list. No controls, no cursor, no motion loops.
+ * The public leaderboard, branded for Fuze Festival. Read from across a room by people who are not
+ * looking for it, so the leader is a headline and everyone else is a clean list. No controls, no
+ * cursor, no motion loops. The festival mark leads the header; the sponsor closes the footer.
  */
-@import '@fontsource-variable/archivo';
+@import '@fontsource-variable/archivo/wdth.css';
+@import '@fontsource-variable/archivo/wdth-italic.css';
 @import '@fontsource-variable/schibsted-grotesk';
 @import './tokens.css';
 
@@ -24,43 +26,51 @@ body {
   height: 100%;
   display: grid;
   grid-template-rows: auto 1fr auto;
-  gap: calc(var(--u) * 2);
-  padding: calc(var(--u) * 3) calc(var(--u) * 4);
+  gap: calc(var(--u) * 2.6);
+  padding: calc(var(--u) * 3.4) calc(var(--u) * 4.4);
   isolation: isolate;
 }
+/* The same brand field as the booth: navy deepening top-left, Fuze blue rising bottom-right. */
 .board-bg {
   position: absolute;
   inset: 0;
   z-index: -1;
   overflow: hidden;
-  background: radial-gradient(130% 95% at 50% -15%, color-mix(in srgb, var(--surface) 80%, transparent) 0%, transparent 62%), var(--bg);
+  background:
+    radial-gradient(110% 120% at 100% 100%, color-mix(in srgb, var(--primary) 42%, transparent) 0%, transparent 58%),
+    linear-gradient(160deg, color-mix(in srgb, var(--bg) 70%, #000) 0%, var(--bg) 45%, color-mix(in srgb, var(--surface) 70%, var(--bg)) 100%);
 }
 .board-bg::after {
   content: '';
   position: absolute;
   inset: 0;
-  background-image: radial-gradient(color-mix(in srgb, var(--ink) 14%, transparent) 1.5px, transparent 1.5px);
-  background-size: calc(var(--u) * 3) calc(var(--u) * 3);
-  opacity: 0.35;
-  mask-image: radial-gradient(120% 90% at 50% 0%, #000 0%, transparent 72%);
+  background: linear-gradient(117deg,
+    transparent 0 61%,
+    color-mix(in srgb, var(--ink) 5%, transparent) 61% 67%,
+    transparent 67% 72.5%,
+    color-mix(in srgb, var(--accent) 30%, transparent) 72.5% 73%,
+    transparent 73% 79%,
+    color-mix(in srgb, var(--primary) 22%, transparent) 79% 91%,
+    transparent 91%);
+  mask-image: linear-gradient(to bottom, transparent 0%, #000 55%);
 }
-.board-bg img { position: absolute; inset: 0; width: 100%; height: 100%; object-fit: cover; opacity: 0.2; }
+.board-bg img { position: absolute; inset: 0; width: 100%; height: 100%; object-fit: cover; }
 
 /* ------------------------------------------------------------------ header */
 .board-head {
   display: flex;
   align-items: center;
-  gap: calc(var(--u) * 2.5);
-  border-bottom: 3px solid var(--line);
-  padding-bottom: calc(var(--u) * 1.6);
+  justify-content: space-between;
+  gap: calc(var(--u) * 3);
 }
-.board-logo { height: calc(var(--u) * 6); width: auto; object-fit: contain; }
+.board-logo { height: calc(var(--u) * 7.5); width: auto; object-fit: contain; }
 .board-title {
   margin: 0;
   font-family: var(--display);
+  font-style: italic;
   font-variation-settings: 'wdth' 125, 'wght' 900;
   font-weight: 900;
-  font-size: calc(var(--u) * 5.4);
+  font-size: calc(var(--u) * 5.6);
   line-height: 0.9;
   letter-spacing: -0.02em;
   text-transform: uppercase;
@@ -71,32 +81,45 @@ body {
 .board-body {
   display: grid;
   grid-template-columns: minmax(0, 0.9fr) minmax(0, 1.1fr);
-  gap: calc(var(--u) * 3);
+  gap: calc(var(--u) * 4);
   align-items: start;
   min-height: 0;
   overflow: hidden;
 }
-.board-body:has(> :only-child) { grid-template-columns: 1fr; }
+/* A lone leader keeps its column rather than stretching into a banner. */
 
-/* The leader: the one piece of boldness on the screen. */
+/* The leader: the one bold surface on the screen, a leaning slab of Fuze blue. */
 .board-leader {
+  position: relative;
+  isolation: isolate;
   display: grid;
-  gap: calc(var(--u) * 0.4);
-  padding: calc(var(--u) * 2.4) calc(var(--u) * 2.6);
-  background: var(--surface);
-  border: 3px solid var(--primary);
-  clip-path: polygon(0 0, calc(100% - var(--notch)) 0, 100% var(--notch), 100% 100%, 0 100%);
+  gap: calc(var(--u) * 0.5);
+  padding: calc(var(--u) * 2.8) calc(var(--u) * 3.6);
+  color: var(--primary-ink);
+}
+.board-leader::before {
+  content: '';
+  position: absolute;
+  inset: 0;
+  z-index: -1;
+  background: var(--primary);
+  border-radius: var(--radius-sm);
+  transform: skewX(var(--lean));
+  box-shadow: 0 calc(var(--u) * 1.5) calc(var(--u) * 5) calc(var(--u) * -2.5) color-mix(in srgb, var(--primary) 70%, transparent);
 }
 .board-leader-rank {
-  font-size: calc(var(--u) * 1.7);
+  display: inline-flex;
+  align-items: center;
+  gap: calc(var(--u) * 0.6);
+  font-size: calc(var(--u) * 1.8);
   font-weight: 700;
-  letter-spacing: 0.04em;
-  color: var(--primary);
+  color: color-mix(in srgb, var(--primary-ink) 80%, transparent);
 }
 .board-leader-name {
   font-family: var(--display);
-  font-variation-settings: 'wdth' 112, 'wght' 800;
-  font-weight: 800;
+  font-style: italic;
+  font-variation-settings: 'wdth' 112, 'wght' 850;
+  font-weight: 850;
   font-size: calc(var(--u) * 4.4);
   line-height: 1;
   text-transform: uppercase;
@@ -106,33 +129,34 @@ body {
 }
 .board-leader-score {
   font-family: var(--display);
+  font-style: italic;
   font-variation-settings: 'wdth' 125, 'wght' 900;
   font-weight: 900;
   font-size: calc(var(--u) * 9);
   line-height: 0.88;
-  color: var(--primary);
+  letter-spacing: -0.02em;
 }
-.board-leader-meta { font-size: calc(var(--u) * 2); color: var(--ink-dim); }
+.board-leader-meta { font-size: calc(var(--u) * 2); color: color-mix(in srgb, var(--primary-ink) 80%, transparent); }
 
 .board-list {
   list-style: none;
   margin: 0;
   padding: 0;
   display: grid;
-  gap: calc(var(--u) * 0.7);
+  gap: calc(var(--u) * 0.4);
   align-content: start;
   min-height: 0;
   overflow: hidden;
 }
-.board-list.cols-2 { grid-template-columns: 1fr 1fr; grid-auto-flow: column; grid-template-rows: repeat(9, auto); column-gap: calc(var(--u) * 2.5); }
+.board-list.cols-2 { grid-template-columns: 1fr 1fr; grid-auto-flow: column; grid-template-rows: repeat(9, auto); column-gap: calc(var(--u) * 3); }
 
 .board-entry {
   display: grid;
   grid-template-columns: calc(var(--u) * 3.6) minmax(0, 1fr) calc(var(--u) * 3.4) auto;
   align-items: baseline;
   gap: calc(var(--u) * 1.4);
-  padding: calc(var(--u) * 0.7) calc(var(--u) * 1.4);
-  border-bottom: 2px solid var(--line);
+  padding: calc(var(--u) * 0.8) calc(var(--u) * 1.4);
+  border-bottom: 1.5px solid var(--line);
   font-size: calc(var(--u) * 2.4);
 }
 .board-rank { color: var(--ink-faint); font-weight: 700; text-align: right; }
@@ -140,8 +164,9 @@ body {
 .board-correct { color: var(--accent); text-align: right; font-weight: 600; }
 .board-score {
   font-family: var(--display);
-  font-variation-settings: 'wdth' 112, 'wght' 800;
-  font-weight: 800;
+  font-style: italic;
+  font-variation-settings: 'wdth' 112, 'wght' 850;
+  font-weight: 850;
   font-size: calc(var(--u) * 2.8);
   text-align: right;
   min-width: calc(var(--u) * 7);
@@ -162,16 +187,30 @@ body {
   display: flex;
   justify-content: space-between;
   align-items: center;
-  border-top: 3px solid var(--line);
-  padding-top: calc(var(--u) * 1.2);
-  color: var(--ink-faint);
-  font-size: calc(var(--u) * 1.6);
+  gap: calc(var(--u) * 2);
+  color: var(--ink-dim);
+  font-size: calc(var(--u) * 1.5);
   font-weight: 600;
 }
-.board-warn { color: var(--hot); }
+.board-game {
+  font-family: var(--display);
+  font-style: italic;
+  font-variation-settings: 'wdth' 116, 'wght' 850;
+  font-weight: 850;
+  font-size: calc(var(--u) * 2.2);
+  text-transform: uppercase;
+  color: var(--ink);
+}
+.board-warn { color: var(--wrong); }
+.board-sponsor { display: inline-flex; align-items: center; gap: calc(var(--u) * 1.4); }
+.board-sponsor img {
+  height: calc(var(--u) * 5);
+  width: auto;
+  padding-left: calc(var(--u) * 1.4);
+  border-left: 1px solid var(--line-strong);
+}
 
 /* Podium places get a medal rather than a number; silver and bronze are tinted from the theme. */
-.board-rank .medal-2 { color: color-mix(in srgb, var(--ink) 70%, var(--bg)); }
-.board-rank .medal-3 { color: color-mix(in srgb, var(--hot) 65%, var(--ink)); }
-.board-rank svg { color: var(--primary); }
-.board-leader-rank { display: inline-flex; align-items: center; gap: calc(var(--u) * 0.5); }
+.board-rank svg { color: var(--accent); }
+.board-rank .medal-2 { color: color-mix(in srgb, var(--ink) 75%, var(--bg)); }
+.board-rank .medal-3 { color: color-mix(in srgb, var(--accent) 55%, var(--bg)); }

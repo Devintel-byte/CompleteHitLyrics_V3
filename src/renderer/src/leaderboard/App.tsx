@@ -2,6 +2,7 @@ import { useCallback, useEffect, useState } from 'react';
 import { Medal, Trophy } from '@phosphor-icons/react';
 import type { BoardApi, BoardBoot, LeaderboardView } from '@shared/ipc';
 import { useTheme } from '../lib/use-theme';
+import { BRAND } from '../lib/brand';
 
 const board = (): BoardApi => (window as unknown as { cthBoard: BoardApi }).cthBoard;
 
@@ -46,7 +47,7 @@ export function BoardApp() {
       </div>
 
       <header className="board-head">
-        {boot?.branding.logoUrl && <img className="board-logo" src={boot.branding.logoUrl} alt="" />}
+        <img className="board-logo" src={boot?.branding.logoUrl ?? BRAND.logoOnDark} alt={boot?.branding.logoUrl ? '' : BRAND.eventName} />
         <h1 className="board-title">Leaderboard</h1>
       </header>
 
@@ -83,8 +84,12 @@ export function BoardApp() {
       )}
 
       <footer className="board-foot">
-        <span>{boot?.settings.copy.attractHeading ?? 'Complete the Hit'}</span>
+        <span className="board-game">{boot?.settings.copy.attractHeading ?? 'Complete the Hit'}</span>
         {offline && <span className="board-warn">Reconnecting</span>}
+        <span className="board-sponsor">
+          Sponsored by
+          <img src={BRAND.sponsorLogo} alt={BRAND.sponsorName} />
+        </span>
       </footer>
     </div>
   );

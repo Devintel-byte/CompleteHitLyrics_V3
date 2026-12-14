@@ -2,49 +2,49 @@
  * Design tokens for every window. See docs/DESIGN.md for the reasoning.
  *
  * The colour values here are fallbacks matching the default "Backstage" theme, so a page renders
- * correctly before any JavaScript runs. At start-up each window overwrites them from the operator's
+ * correctly before any JavaScript runs (here, the Fuze Festival preset). At start-up each window overwrites them from the operator's
  * saved theme (src/renderer/src/lib/use-theme.ts), which is why every rule reads a variable rather
  * than a literal colour.
  */
 :root {
-  /* --- surfaces and text (overwritten by the theme) --- */
-  --bg: #140a0a;
-  --bg-2: #1d0f0f;
-  --surface: #3d1113;
-  --surface-2: #4a1719;
-  --surface-3: #571d20;
-  --ink: #f4ede2;
-  --ink-dim: rgba(244, 237, 226, 0.72);
-  --ink-faint: rgba(244, 237, 226, 0.45);
-  --line: rgba(244, 237, 226, 0.18);
-  --line-strong: rgba(244, 237, 226, 0.42);
+  /* --- surfaces and text (overwritten by the theme) — fallbacks are the Fuze Festival preset --- */
+  --bg: #040b2a;
+  --bg-2: #0d1434;
+  --surface: #0b1d5c;
+  --surface-2: #1c2c68;
+  --surface-3: #2d3c74;
+  --ink: #ffffff;
+  --ink-dim: #cdced4;
+  --ink-faint: #8a8d9f;
+  --line: #3b4058;
+  --line-strong: #82859a;
 
   /* --- accents --- */
-  --primary: #f0b429;
-  --primary-ink: #0a0a0a;
-  --primary-soft: #3a2e12;
-  --accent: #1fa37a;
-  --accent-ink: #ffffff;
-  --accent-soft: #112e26;
-  --hot: #ff2400;
-  --hot-ink: #ffffff;
-  --correct: #1fa37a;
-  --correct-ink: #ffffff;
-  --correct-soft: #112e26;
-  --wrong: #ff2400;
-  --wrong-ink: #ffffff;
-  --wrong-soft: #3a1210;
-  --focus: #f0b429;
+  --primary: #0051ff;
+  --primary-ink: #ffffff;
+  --primary-soft: #031b5b;
+  --accent: #6fb2ff;
+  --accent-ink: #0a0a0a;
+  --accent-soft: #1b3159;
+  --hot: #6fb2ff;
+  --hot-ink: #0a0a0a;
+  --correct: #19d9a0;
+  --correct-ink: #0a0a0a;
+  --correct-soft: #083a43;
+  --wrong: #ff4a68;
+  --wrong-ink: #0a0a0a;
+  --wrong-soft: #3a1740;
+  --focus: #6fb2ff;
 
-  /* Answer cards stay a warm printed off-white in every theme: players read them at a glance. */
-  --answer-bg: #f7f1e6;
-  --answer-ink: #140a0a;
+  /* Answer cards: clean white with the theme's darkest navy as ink. */
+  --answer-bg: #ffffff;
+  --answer-ink: #030820;
 
   /* Hard screen-print edges. These are offsets, never blurs. */
-  --outline: #0d0606;
+  --outline: #020617;
   --outline-deep: #000000;
-  --primary-shade: #7a5a12;
-  --correct-glow: #8fe3c6;
+  --primary-shade: #002d8c;
+  --correct-glow: #8cecd0;
 
   /* --- shape and type (overwritten by the theme) --- */
   --font-scale: 1;
@@ -57,8 +57,8 @@
    * deliberately the opposite of the condensed-Impact look that is the stock choice for loud type.
    */
   --display: 'Archivo Variable', 'Archivo', 'Helvetica Neue', sans-serif;
-  --display-wide: 118;
-  --display-weight: 800;
+  --display-wide: 116;
+  --display-weight: 850;
   --body: 'Schibsted Grotesk Variable', 'Schibsted Grotesk', 'Segoe UI', sans-serif;
 
   /*
@@ -77,6 +77,13 @@
   /* Buttons sit on a hard offset shadow and collapse onto it when pressed. */
   --press: max(3px, calc(var(--u) * 0.42));
 
+  /*
+   * The lean: the forward slant of the Fuze wordmark's strokes (about 27 degrees off vertical).
+   * Thin marks take it at full strength; surfaces carrying text take a gentler share of it.
+   */
+  --lean: -12deg;
+  --lean-hard: -27deg;
+
   /* Motion. Reduced-motion rules below collapse these to zero. */
   --speed-fast: 90ms;
   --speed: 180ms;
@@ -85,9 +92,10 @@
   --ease-pop: cubic-bezier(0.3, 1.4, 0.5, 1);
 }
 
-/* The headline face, used as one piece: wide, heavy, tight. */
+/* The headline face, used as one piece: wide, heavy, italic, tight — like the FESTIVAL lettering. */
 .display-type {
   font-family: var(--display);
+  font-style: italic;
   font-variation-settings: 'wdth' var(--display-wide), 'wght' var(--display-weight);
   font-weight: var(--display-weight);
   letter-spacing: -0.01em;

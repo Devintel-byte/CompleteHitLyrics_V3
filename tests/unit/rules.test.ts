@@ -138,7 +138,7 @@ describe('pack validation', () => {
 describe('settings', () => {
   it('defaults match the specification', () => {
     const g = DEFAULT_SETTINGS.gameplay;
-    expect([g.songsPerSession, g.warmupMs, g.countdownFrom, g.answerMs, g.correctPoints, g.maxSpeedBonus, g.resultsResetMs, g.nicknameMaxLength]).toEqual([5, 2000, 3, 5000, 1000, 500, 20000, 16]);
+    expect([g.songsPerSession, g.warmupMs, g.answerMs, g.correctPoints, g.maxSpeedBonus, g.resultsResetMs, g.nicknameMaxLength]).toEqual([5, 2000, 5000, 1000, 500, 20000, 16]);
     expect(DEFAULT_SETTINGS.confetti.enabled).toBe(true);
     expect(SettingsSchema.safeParse(DEFAULT_SETTINGS).success).toBe(true);
   });

@@ -36,7 +36,12 @@ export interface ThemePreset extends ThemeColors {
 
 export const THEME_PRESETS: ThemePreset[] = [
   {
-    id: 'backstage', label: 'Backstage', note: 'Oxblood and gold, drawn from the house brand. The default.',
+    // Sampled from the Fuze Festival artwork: the night-navy field, the logo blue, sky-blue light.
+    id: 'fuze', label: 'Fuze Festival', note: 'Night navy and Fuze blue, from the festival artwork. The default.',
+    bg: '#040B2A', surface: '#0B1D5C', ink: '#FFFFFF', primary: '#0051FF', accent: '#6FB2FF', hot: '#6FB2FF', correct: '#19D9A0', wrong: '#FF4A68',
+  },
+  {
+    id: 'backstage', label: 'Backstage', note: 'Oxblood and gold, drawn from the house brand.',
     bg: '#140A0A', surface: '#3D1113', ink: '#F4EDE2', primary: '#F0B429', accent: '#1FA37A', hot: '#FF2400', correct: '#1FA37A', wrong: '#FF2400',
   },
   {
@@ -180,8 +185,10 @@ export function themeTokens(colors: ThemeColors, shape: ThemeShape): Record<stri
     // Focus ring must be visible on every surface, so it is forced away from the background.
     '--focus': contrastRatio(accent, bg) >= 3 ? accent : lift(accent, 0.4),
 
-    '--answer-bg': light ? '#FFFFFF' : '#FFF8EC',
-    '--answer-ink': '#0B0614',
+    // Answer cards are near-white in every theme, tinted towards the theme's own text colour so a
+    // warm theme gets warm cards and a cold one gets clean white; their ink is the theme's darkest tone.
+    '--answer-bg': light ? '#FFFFFF' : mix('#FFFFFF', ink, 0.6),
+    '--answer-ink': light ? mix(ink, '#000000', 0.2) : mix(bg, '#000000', 0.25),
     // Hard screen-print edges: the colour a control's offset shadow is drawn in.
     '--outline': light ? mix(ink, '#000000', 0.12) : mix(bg, '#000000', 0.45),
     '--outline-deep': light ? mix(ink, '#000000', 0.0) : '#000000',

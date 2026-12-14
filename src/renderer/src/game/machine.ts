@@ -44,7 +44,6 @@ export interface GameContext {
   plan: SessionPlan | null;
   roundIndex: number;
   roundToken: number;
-  countdown: number;
   shownAt: number | null;
   pendingAnswer: { selectedOptionId: string | null; elapsedMs: number } | null;
   lastResult: AnswerResult | null;
@@ -81,7 +80,7 @@ export type GameEvent =
   | { type: 'RECHECK' };
 
 const emptySession = {
-  nickname: '', nicknameError: null, plan: null, roundIndex: 0, countdown: 0, shownAt: null, pendingAnswer: null, lastResult: null, results: [],
+  nickname: '', nicknameError: null, plan: null, roundIndex: 0, shownAt: null, pendingAnswer: null, lastResult: null, results: [],
   totalScore: 0, summary: null, error: null, operator: null, currentRoundRecorded: false,
 } satisfies Partial<GameContext>;
 
@@ -125,7 +124,6 @@ export function createGameMachine(deps: GameDeps) {
     },
     delays: {
       IDLE: ({ context }) => context.boot?.settings.gameplay.idleTimeoutMs ?? 60000,
-      COUNTDOWN_STEP: ({ context }) => gp(context).countdownStepMs,
       ANSWER_WINDOW: ({ context }) => gp(context).answerMs,
       FEEDBACK_HOLD: ({ context }) => gp(context).feedbackMs,
       RESULTS_RESET: ({ context }) => gp(context).resultsResetMs,
@@ -134,7 +132,6 @@ export function createGameMachine(deps: GameDeps) {
     guards: {
       hasRecovery: ({ event }) => ((event as unknown as { output: BootInfo }).output?.pendingRecovery.length ?? 0) > 0,
       notReady: ({ event }) => !(event as unknown as { output: BootInfo }).output?.ready,
-      countdownContinues: ({ context }) => context.countdown > 1,
       isCurrentToken: ({ context, event }) => 'token' in event && event.token === context.roundToken,
       moreRounds: ({ context }) => context.roundIndex + 1 < (context.plan?.rounds.length ?? 0),
       nicknameRejected: ({ event }) => errorCode((event as { error?: unknown }).error) === 'NICKNAME',
@@ -171,9 +168,6 @@ export function createGameMachine(deps: GameDeps) {
       startRound: assign(({ context }) => ({
         roundToken: context.roundToken + 1, shownAt: null, pendingAnswer: null, lastResult: null, currentRoundRecorded: false,
       })),
-      setCountdown: assign(({ context }) => ({ countdown: gp(context).countdownFrom })),
-      decCountdown: assign(({ context }) => ({ countdown: context.countdown - 1 })),
-      cueTick: ({ context }) => context.plan?.settings.audio.countdownSounds && audio.playCue('tick'),
       cueOutcome: ({ context }) => {
         const r = context.lastResult;
         if (!r) return;
@@ -282,6 +276,10 @@ export function createGameMachine(deps: GameDeps) {
 
       ROUND_WARMUP: {
         entry: 'startRound',
+        on: {
+          // Nothing has been heard yet, so the round simply restarts its warm-up.
+          INTERRUPTED: { target: 'ROUND_WARMUP', reenter: true },
+        },
         invoke: {
           src: 'prepareRound',
           input: ({ context }) => ({
@@ -289,7 +287,8 @@ export function createGameMachine(deps: GameDeps) {
             nextUrl: context.plan!.rounds[context.roundIndex + 1]?.audioUrl ?? null,
             warmupMs: gp(context).warmupMs,
           }),
-          onDone: { target: 'ROUND_COUNTDOWN', actions: 'setCountdown' },
+          // No count-in: the music starts the moment the round's audio is ready.
+          onDone: { target: 'LISTENING' },
           onError: {
             target: 'RECOVERABLE_ERROR',
             actions: [
@@ -297,20 +296,6 @@ export function createGameMachine(deps: GameDeps) {
               { type: 'log', params: ({ event }) => ({ level: 'error' as const, message: `round audio failed: ${errorMessage(event.error)}` }) },
             ],
           },
-        },
-      },
-
-      ROUND_COUNTDOWN: {
-        entry: 'cueTick',
-        after: {
-          COUNTDOWN_STEP: [
-            { guard: 'countdownContinues', target: 'ROUND_COUNTDOWN', reenter: true, actions: 'decCountdown' },
-            { target: 'LISTENING' },
-          ],
-        },
-        on: {
-          // Nothing has been heard yet, so the round simply restarts from warm-up.
-          INTERRUPTED: 'ROUND_WARMUP',
         },
       },
 
@@ -501,7 +486,7 @@ export function createGameMachine(deps: GameDeps) {
                 // Admin gate cancelled when nothing timed was interrupted: resume safely.
                 { guard: ({ context, event }) => event.type === 'OPERATOR_DONE' && event.decision === 'cancel' && (!context.plan || !!context.summary), target: '#game.ATTRACT' },
                 { guard: ({ context, event }) => event.type === 'OPERATOR_DONE' && event.decision === 'cancel' && context.currentRoundRecorded, target: '#game.ROUND_SAVING', actions: assign({ operator: null }) },
-                // Nothing of this round was heard yet (gate opened during warm-up/countdown): restart its warm-up.
+                // Nothing of this round was heard yet (gate opened during warm-up): restart its warm-up.
                 { guard: ({ event }) => event.type === 'OPERATOR_DONE' && event.decision === 'cancel', target: '#game.ROUND_WARMUP', actions: assign({ operator: null }) },
               ],
             },

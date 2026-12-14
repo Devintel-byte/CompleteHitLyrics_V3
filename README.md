@@ -114,7 +114,7 @@ project's own tokens; nothing uses stock component styling.
 - **Captions** — a song can carry a `.srt` file; the lyric shows along the bottom while the music
   plays. Cues are clamped at the cut point **in the main process**, so the player window is never sent
   the missing lyric. The missing line can optionally appear on the reveal screen.
-- **Theme & look** — six presets plus per-colour control, text size, weight and corner roundness,
+- **Theme & look** — seven presets (Fuze Festival is the default) plus per-colour control, text size, weight and corner roundness,
   applied to the booth, the leaderboard display and the dashboard. Only eight colours are editable;
   dim text, borders and readable button ink are derived so a theme cannot be unreadable.
 

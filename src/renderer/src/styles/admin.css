@@ -1,5 +1,6 @@
 @import 'tailwindcss';
-@import '@fontsource-variable/archivo';
+@import '@fontsource-variable/archivo/wdth.css';
+@import '@fontsource-variable/archivo/wdth-italic.css';
 @import '@fontsource-variable/schibsted-grotesk';
 @import './tokens.css';
 
@@ -72,8 +73,13 @@ body {
   background: var(--bg-2);
   border-right: 2px solid var(--line);
 }
+.rail-logo { display: block; width: 100%; max-width: 9.5rem; height: auto; }
+.rail-logo.on-light { display: none; }
+[data-theme-mode='light'] .rail-logo.on-dark { display: none; }
+[data-theme-mode='light'] .rail-logo.on-light { display: block; }
 .rail-mark {
   font-family: var(--display);
+  font-style: italic;
   font-variation-settings: 'wdth' 125, 'wght' 900;
   font-weight: 900;
   text-transform: uppercase;
@@ -81,7 +87,7 @@ body {
   letter-spacing: -0.02em;
   color: var(--ink);
 }
-.rail-mark em { font-style: normal; color: var(--primary); display: block; }
+.rail-mark em { font-style: normal; color: var(--accent); display: block; }
 
 .nav-item {
   position: relative;

@@ -31,9 +31,7 @@ BOOTING ─▶ ATTRACT ─PLAY─▶ NAME_ENTRY ─START(session created)─▶ 
    │           ▲  ▲                                                                       │ (audio running + round 1 decoded)
    │           │  └──────────── idle / BACK (session abandoned) ◀─────────────────────────┤
    ▼           │                                                                          ▼
-OPERATOR_REQUIRED (recovery / not ready / interruption / admin)               ┌─▶ ROUND_WARMUP (≥ warm-up AND audio loaded)
-                                                                              │        ▼
-                                                                              │   ROUND_COUNTDOWN 3·2·1 (focus loss → restart warm-up)
+OPERATOR_REQUIRED (recovery / not ready / interruption / admin)               ┌─▶ ROUND_WARMUP (≥ warm-up AND audio loaded; interruption → restart warm-up)
                                                                               │        ▼
                                                                               │   LISTENING listeningStart→cut (focus/audio loss → OPERATOR_REQUIRED)
                                                                               │        ▼
@@ -103,7 +101,7 @@ Integrity is enforced in the database, not only in code: foreign keys (`RESTRICT
 | Competitions | Rolled automatically whenever pack version, round count, answer time, points or bonus change, so incomparable sessions are never ranked together. Operators can also start one by name |
 | Superseded sessions | If a new session starts while another is unfinished (e.g. renderer crash), the old one is preserved, marked interrupted and queued for an operator decision |
 | Interrupted rounds | Recorded as `interrupted` (0 points, not wrong); never replayed; operator chooses "continue (unranked)" or "end" |
-| Countdown focus loss | Nothing heard yet, so the round restarts at warm-up instead of interrupting |
+| Interruption during warm-up | Nothing heard yet, so the warm-up restarts instead of interrupting the round. There is no count-in: warm-up leads straight into the music |
 | Audio formats | WAV, MP3, OGG (Vorbis/Opus), FLAC. AAC/M4A excluded because Electron's bundled FFmpeg is not guaranteed to decode it |
 | Bundled content | None. The library starts empty; every song is supplied by the operator |
 | Captions | Optional SubRip per question version, stored in the row so publishing freezes it. Split and clamped in the main process: the renderer is never sent any cue at or past the cut point, so the player window cannot leak the missing lyric |

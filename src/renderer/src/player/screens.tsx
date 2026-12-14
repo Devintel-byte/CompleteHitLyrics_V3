@@ -5,16 +5,17 @@ import type { AnswerResult, BootInfo, LeaderboardView, PlanRound, SessionSummary
 import { NICKNAME_ERRORS, validateNickname } from '@shared/nickname';
 import { displaySeconds, remainingFraction, remainingMs } from '@shared/timing';
 import { truncateDisplay, displayLength } from '@shared/text';
+import { BRAND } from '../lib/brand';
 
 // ------------------------------------------------------------------ shared pieces
 export function Hud({ round, total, score }: { round: number; total: number; score: number }) {
   return (
     <header className="hud" data-testid="hud">
-      <div className="chip">ROUND <strong data-testid="round">{round}/{total}</strong></div>
       <div className="dots" aria-hidden="true">
         {Array.from({ length: total }, (_, i) => <span key={i} className={`dot ${i < round - 1 ? 'done' : i === round - 1 ? 'now' : ''}`} />)}
       </div>
-      <div className="chip">SCORE <strong data-testid="score">{score.toLocaleString('en')}</strong></div>
+      <div className="chip">ROUND <strong data-testid="round">{round}/{total}</strong></div>
+      <div className="chip score">SCORE <strong data-testid="score">{score.toLocaleString('en')}</strong></div>
     </header>
   );
 }
@@ -25,7 +26,8 @@ export function AttractScreen({ boot, onPlay, onLeaderboard, onCornerTap }: { bo
   return (
     <main className="center attract" data-testid="screen-attract">
       <button className="corner-hotspot" aria-hidden="true" tabIndex={-1} onPointerDown={onCornerTap} />
-      {boot.branding.logoUrl && <img className="brand-logo" src={boot.branding.logoUrl} alt="" />}
+      {/* The event leads; an operator-uploaded logo replaces it. */}
+      <img className="brand-logo" src={boot.branding.logoUrl ?? BRAND.logoOnDark} alt={boot.branding.logoUrl ? '' : BRAND.eventName} />
       <div className="attract-lockup">
         <h1 className="display attract-title">{c.attractHeading}</h1>
         {/*
@@ -129,14 +131,7 @@ export function Message({ title, sub, testId }: { title: string; sub?: string; t
   );
 }
 
-// ------------------------------------------------------------------ countdown & listening
-export function CountdownScreen({ value }: { value: number }) {
-  return (
-    <main className="center" data-testid="screen-countdown">
-      <div key={value} className="count" aria-live="assertive">{value}</div>
-    </main>
-  );
-}
+// ------------------------------------------------------------------ listening
 
 export function ListeningScreen({ round, captions }: { round: PlanRound; captions: CaptionConfig }) {
   const dur = round.cutMs - round.listeningStartMs;
@@ -189,8 +184,8 @@ export function Timer({ shownAt, durationMs }: { shownAt: number | null; duratio
   return (
     <div className={`timer ${secs <= 2 ? 'low' : ''}`} role="timer" aria-label={`${secs} seconds left`} data-testid="timer">
       <svg viewBox="0 0 100 100">
-        <circle cx="50" cy="50" r={R} fill="none" stroke="rgba(255,248,236,0.15)" strokeWidth="8" />
-        <circle cx="50" cy="50" r={R} fill="none" stroke={secs <= 2 ? 'var(--wrong)' : 'var(--primary)'} strokeWidth="8" strokeLinecap="round" strokeDasharray={C} strokeDashoffset={C * (1 - frac)} />
+        <circle className="track" cx="50" cy="50" r={R} fill="none" strokeWidth="6" />
+        <circle className="arc" cx="50" cy="50" r={R} fill="none" strokeWidth="6" strokeLinecap="round" strokeDasharray={C} strokeDashoffset={C * (1 - frac)} />
       </svg>
       <span className="num">{secs}</span>
       <span className="label">SECONDS</span>

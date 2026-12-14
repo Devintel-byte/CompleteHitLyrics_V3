@@ -45,7 +45,7 @@ test.describe('player sessions', () => {
     }
     await expect(page.getByTestId('screen-results')).toBeVisible({ timeout: 15000 });
     clearInterval(observer);
-    for (const s of ['ROUND_WARMUP', 'ROUND_COUNTDOWN', 'LISTENING', 'ANSWERING', 'REVEAL', 'RESULTS']) expect(seen, s).toContain(s);
+    for (const s of ['ROUND_WARMUP', 'LISTENING', 'ANSWERING', 'REVEAL', 'RESULTS']) expect(seen, s).toContain(s);
     await expect(page.getByTestId('correct-count')).toHaveText('5/5');
     const { s, r } = rounds(dir, 'Ada');
     expect(s.status).toBe('completed');

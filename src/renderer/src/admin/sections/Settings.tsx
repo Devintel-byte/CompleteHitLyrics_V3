@@ -67,8 +67,6 @@ export function GameSettingsSection() {
           <div className="grid gap-3 md:grid-cols-2">
             {num('Songs per session', ['gameplay', 'songsPerSession'], g.songsPerSession, { min: 1, max: 10, hint: 'The live pack must have exactly this many rounds.' })}
             {num('Warm-up', ['gameplay', 'warmupMs'], g.warmupMs, { min: 500, max: 10000, seconds: true })}
-            {num('Countdown starts at', ['gameplay', 'countdownFrom'], g.countdownFrom, { min: 1, max: 5 })}
-            {num('Countdown step', ['gameplay', 'countdownStepMs'], g.countdownStepMs, { min: 400, max: 2000, seconds: true })}
             {num('Answer time', ['gameplay', 'answerMs'], g.answerMs, { min: 2000, max: 30000, seconds: true, testId: 'answer-seconds' })}
             {num('Feedback hold after reveal', ['gameplay', 'feedbackMs'], g.feedbackMs, { min: 500, max: 10000, seconds: true })}
             {num('Results auto-reset', ['gameplay', 'resultsResetMs'], g.resultsResetMs, { min: 5000, max: 300000, seconds: true })}
@@ -91,7 +89,6 @@ export function GameSettingsSection() {
             <Field label={`Interface sound volume ${Math.round(s.audio.uiVolume * 100)}%`}><input type="range" min={0} max={1} step={0.05} value={s.audio.uiVolume} onChange={(e) => f.set(['audio', 'uiVolume'], Number(e.target.value))} /></Field>
           </div>
           <Toggle label="Sound effects" checked={s.audio.sfxEnabled} onChange={(v) => f.set(['audio', 'sfxEnabled'], v)} />
-          <Toggle label="Countdown sounds" checked={s.audio.countdownSounds} onChange={(v) => f.set(['audio', 'countdownSounds'], v)} />
           <AudioTest />
         </Card>
         <Card title="Confetti" actions={<Button variant="secondary" onClick={() => setPreview((p) => p + 1)} data-testid="confetti-preview">Preview</Button>}>

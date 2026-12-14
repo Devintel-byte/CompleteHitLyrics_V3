@@ -5,10 +5,18 @@ import { AudioEngine } from '../game/audio-engine';
 import { unwrap, errorMessage } from '../lib/api';
 import { useTheme } from '../lib/use-theme';
 import { Confetti } from '../ui/confetti';
+import { BRAND } from '../lib/brand';
 import {
-  AnsweringScreen, AttractScreen, CountdownScreen, ErrorScreen, Hud, InstructionsScreen, LeaderboardScreen, ListeningScreen, Message,
+  AnsweringScreen, AttractScreen, ErrorScreen, Hud, InstructionsScreen, LeaderboardScreen, ListeningScreen, Message,
   NameEntryScreen, OperatorScreen, ResultsScreen, RevealScreen, type OperatorChoice,
 } from './screens';
+
+/**
+ * The states of a player's run, from loading the first song to the final save. These sit on the
+ * festival stage artwork; everything around them (attract, name entry, results…) sits on the plain
+ * brand field with the logos placed explicitly.
+ */
+const IN_GAME = new Set(['SESSION_PREPARING', 'ROUND_WARMUP', 'LISTENING', 'ANSWERING', 'ANSWER_LOCKED', 'REVEAL', 'ROUND_SAVING', 'SESSION_COMPLETING']);
 
 const cth = window.cth;
 
@@ -163,9 +171,6 @@ export function App() {
     case 'ROUND_WARMUP':
       body = <><Message title={round?.warmupText || 'Get ready.'} sub={`ROUND ${c.roundIndex + 1} OF ${c.plan!.rounds.length}`} testId="screen-warmup" /></>;
       break;
-    case 'ROUND_COUNTDOWN':
-      body = <CountdownScreen value={c.countdown} />;
-      break;
     case 'LISTENING':
       body = round && <ListeningScreen round={round} captions={captionConfig} />;
       break;
@@ -241,12 +246,28 @@ export function App() {
       ]} />;
   }
 
-  const showHud = hud && ['ROUND_WARMUP', 'ROUND_COUNTDOWN', 'LISTENING', 'ANSWERING', 'ANSWER_LOCKED', 'REVEAL', 'ROUND_SAVING'].includes(state);
+  const showHud = hud && ['ROUND_WARMUP', 'LISTENING', 'ANSWERING', 'ANSWER_LOCKED', 'REVEAL', 'ROUND_SAVING'].includes(state);
+  const scene = IN_GAME.has(state) ? 'photo' : 'field';
   return (
-    <div className="stage" data-reduced-motion={reduced} data-state={state}>
+    <div className="stage" data-reduced-motion={reduced} data-state={state} data-scene={scene}>
       <div className="stage-bg" aria-hidden="true">
-        {branding?.backgroundUrl && <img src={branding.backgroundUrl} alt="" />}
+        {scene === 'photo' && (branding?.backgroundUrl
+          ? <img src={branding.backgroundUrl} alt="" />
+          : <img className="stage-art" src={BRAND.stage} alt="" />)}
       </div>
+      {/*
+        The stage artwork carries both marks itself. Everywhere else (the plain field, or an
+        operator's own background during play) they are placed here, in the same corners.
+      */}
+      {(scene === 'field' || !!branding?.backgroundUrl) && (
+        <>
+          {state !== 'ATTRACT' && <img className="brand-corner" src={BRAND.logoOnDark} alt={BRAND.eventName} />}
+          <div className="sponsor" data-testid="sponsor">
+            <span>Sponsored by</span>
+            <img src={BRAND.sponsorLogo} alt={BRAND.sponsorName} />
+          </div>
+        </>
+      )}
       {showHud && hud}
       {body}
       {confetti && (
