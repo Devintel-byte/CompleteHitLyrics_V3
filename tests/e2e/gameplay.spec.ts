@@ -16,7 +16,7 @@ test.describe('player sessions', () => {
 
   test('full five-song session, all correct (touch), every phase shown, persists after restart', async () => {
     dir = await prepareDataDir();
-    let { app, page } = await launch(dir);
+    const { app, page } = await launch(dir);
     const seen = new Set<string>();
     const observer = setInterval(async () => { try { seen.add((await page.locator('.stage').getAttribute('data-state')) ?? ''); } catch { /* closing */ } }, 40);
     await expect(page.getByTestId('play')).toBeVisible();
@@ -54,13 +54,13 @@ test.describe('player sessions', () => {
     expect(s.final_score).toBeGreaterThan(5000);
     await page.screenshot({ path: 'test-results/results.png' });
 
-    // Restart: results persist.
-    await app.close();
-    ({ app, page } = await launch(dir));
+    // There is no leaderboard anywhere: no button on results or attract, and no second window.
+    await expect(page.getByTestId('results-leaderboard')).toHaveCount(0);
+    await expect(page.getByTestId('rank')).toHaveCount(0);
+    await page.getByTestId('next-player').click();
     await expect(page.getByTestId('screen-attract')).toBeVisible();
-    await page.getByTestId('attract-leaderboard').click();
-    await expect(page.getByTestId('board-row')).toHaveCount(1);
-    await expect(page.getByTestId('board-row').first()).toContainText('Ada');
+    await expect(page.getByTestId('attract-leaderboard')).toHaveCount(0);
+    expect(app.windows()).toHaveLength(1);
     await app.close();
   });
 
@@ -155,7 +155,7 @@ test.describe('failure handling', () => {
     await app.close();
   });
 
-  test('a killed app leaves a recoverable session that needs an operator decision and is never ranked', async () => {
+  test('a killed app leaves a recoverable session that needs an operator decision', async () => {
     dir = await prepareDataDir();
     let { app, page } = await launch(dir);
     await page.getByTestId('play').click();

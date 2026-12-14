@@ -1,6 +1,6 @@
 /**
- * One theme definition drives every window: the player booth screen, the leaderboard display and the
- * operator dashboard. The operator edits a small set of colours; everything else (dim text, borders,
+ * One theme definition drives every window: the player booth screen and the operator dashboard.
+ * The operator edits a small set of colours; everything else (dim text, borders,
  * hover states, readable ink on coloured buttons) is derived here so a chosen theme cannot end up
  * with unreadable text.
  */

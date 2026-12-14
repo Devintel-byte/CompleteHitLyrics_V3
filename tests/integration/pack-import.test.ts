@@ -12,7 +12,7 @@ afterEach(() => { while (envs.length) envs.pop()!.cleanup(); });
 /** Exports the live pack of a freshly seeded booth, ready to import somewhere else. */
 async function exportedPack(): Promise<{ src: TestEnv; file: string }> {
   const src = track(await seededEnv());
-  const active = src.s.settings.activePackVersionId()!;
+  const active = src.s.settings.livePackVersionIds()[0]!;
   const file = join(src.root, 'pack.cthpack');
   await src.s.backup.exportContent(active, file);
   return { src, file };
@@ -31,7 +31,7 @@ describe('pack import', () => {
     expect(dst.s.content.listSongs({ search: '', status: 'all', difficulty: 'all' })).toHaveLength(songsBefore + 5);
 
     // The booth's own live pack is untouched.
-    expect(dst.s.settings.activePackVersionId()).toBeTruthy();
+    expect(dst.s.settings.livePackVersionIds()).toHaveLength(1);
     const imported = dst.s.content.listPacks().find((p) => p.name === 'Test Pack (imported)')!;
     expect(imported.versions[0]!.status).toBe('draft');
   });
@@ -164,7 +164,7 @@ describe('pack merge', () => {
 
   it('refuses to merge a package that contains no pack', async () => {
     const src = track(await seededEnv());
-    const active = src.s.settings.activePackVersionId()!;
+    const active = src.s.settings.livePackVersionIds()[0]!;
     const file = join(src.root, 'p.cthpack');
     await src.s.backup.exportContent(active, file);
     const dst = track(await seededEnv());

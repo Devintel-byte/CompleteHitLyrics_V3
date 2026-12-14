@@ -27,6 +27,8 @@ export async function prepareDataDir(opts: {
   answers?: (r: number) => [string, string, string];
   /** SubRip text per round, for the caption tests. */
   captions?: (r: number) => string | null;
+  /** Song title and artist per round, for layout checks with long text. */
+  reveal?: (r: number) => { songTitle: string; artist: string };
 } = {}): Promise<string> {
   const dir = mkdtempSync(join(tmpdir(), 'cth-e2e-'));
   const s = createServices({ dataRoot: dir, appVersion: 'e2e', logger: silentLogger });
@@ -35,7 +37,7 @@ export async function prepareDataDir(opts: {
   for (let r = 0; r < 5; r++) {
     const asset = await s.media.importFile(join(SAMPLE, files[r]!), 'audio');
     const v = s.content.createSong({
-      ...EMPTY_DRAFT, internalTitle: `E2E Song ${r + 1}`, songTitle: `E2E Song ${r + 1}`, artist: 'Test Artist', difficulty: (['easy', 'easy', 'medium', 'hard', 'hardest'] as const)[r]!,
+      ...EMPTY_DRAFT, internalTitle: `E2E Song ${r + 1}`, songTitle: opts.reveal?.(r).songTitle ?? `E2E Song ${r + 1}`, artist: opts.reveal?.(r).artist ?? 'Test Artist', difficulty: (['easy', 'easy', 'medium', 'hard', 'hardest'] as const)[r]!,
       audioAssetId: asset.id, listeningStartMs: 1000, cutMs: 1800, revealEndMs: 2300,
       answers: opts.answers?.(r) ?? [`Right ${r + 1}`, `Wrong ${r + 1}a`, `Wrong ${r + 1}b`], correctIndex: 0,
       captionsSrt: opts.captions?.(r) ?? null,

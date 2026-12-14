@@ -30,7 +30,6 @@ export default defineConfig({
         input: {
           player: resolve(__dirname, 'src/renderer/player.html'),
           admin: resolve(__dirname, 'src/renderer/admin.html'),
-          leaderboard: resolve(__dirname, 'src/renderer/leaderboard.html'),
         },
       },
     },

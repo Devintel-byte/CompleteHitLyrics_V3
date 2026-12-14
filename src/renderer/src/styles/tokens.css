@@ -1,3 +1,5 @@
+@import './fonts.css';
+
 /*
  * Design tokens for every window. See docs/DESIGN.md for the reasoning.
  *
@@ -7,6 +9,8 @@
  * than a literal colour.
  */
 :root {
+  /* Only real faces are ever drawn: no browser-faked bold or italic. */
+  font-synthesis: none;
   /* --- surfaces and text (overwritten by the theme) — fallbacks are the Fuze Festival preset --- */
   --bg: #040b2a;
   --bg-2: #0d1434;
@@ -53,13 +57,12 @@
   --radius-scale: 1;
 
   /*
-   * Archivo carries a width axis, so headlines are set WIDE and heavy: a scoreboard silhouette,
-   * deliberately the opposite of the condensed-Impact look that is the stock choice for loud type.
+   * One family, Benton Sans (styles/fonts.css). Headlines are its Black weight in capitals; text
+   * and controls use Book to Bold. Hierarchy comes from size and weight, never from a second face.
    */
-  --display: 'Archivo Variable', 'Archivo', 'Helvetica Neue', sans-serif;
-  --display-wide: 116;
-  --display-weight: 850;
-  --body: 'Schibsted Grotesk Variable', 'Schibsted Grotesk', 'Segoe UI', sans-serif;
+  --display: 'Benton Sans', 'Segoe UI', sans-serif;
+  --display-weight: 900;
+  --body: 'Benton Sans', 'Segoe UI', sans-serif;
 
   /*
    * One fluid unit drives every size on the booth, so the layout reflows between 1024x600 and 4K
@@ -92,14 +95,12 @@
   --ease-pop: cubic-bezier(0.3, 1.4, 0.5, 1);
 }
 
-/* The headline face, used as one piece: wide, heavy, italic, tight — like the FESTIVAL lettering. */
+/* The headline face, used as one piece: Black, capitals, a touch of air between letters. */
 .display-type {
   font-family: var(--display);
-  font-style: italic;
-  font-variation-settings: 'wdth' var(--display-wide), 'wght' var(--display-weight);
   font-weight: var(--display-weight);
-  letter-spacing: -0.01em;
-  line-height: 0.92;
+  letter-spacing: 0.01em;
+  line-height: 1;
   text-transform: uppercase;
 }
 

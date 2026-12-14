@@ -23,7 +23,7 @@ function useSettingsForm() {
   const dirty = !!form && JSON.stringify(form) !== JSON.stringify(loaded.data);
   const save = async () => {
     if (!form || !parsed?.success) return;
-    const r = await run(() => admin().settingsUpdate({ settings: form }), (d) => `Saved. Applies to new sessions only.${d.competitionRolled ? ' A new competition leaderboard started because scoring, timing or pack changed.' : ''}`);
+    const r = await run(() => admin().settingsUpdate({ settings: form }), 'Saved. Applies to new sessions only.');
     if (r) { loaded.setData(r.settings); setForm(r.settings); }
   };
   return { form, setForm, set: (p: Path, v: unknown) => form && setForm(setIn(form, p, v)), errors, dirty, save, busy, valid: !!parsed?.success, reload: loaded.reload };
@@ -81,7 +81,6 @@ export function GameSettingsSection() {
             {num('Maximum speed bonus', ['gameplay', 'maxSpeedBonus'], g.maxSpeedBonus, { min: 0, max: 100000 })}
           </div>
           <p className="mt-3 text-sm text-ink-dim">Maximum score per session: <b>{(g.songsPerSession * (g.correctPoints + g.maxSpeedBonus)).toLocaleString()}</b>. Wrong answers and timeouts score 0. Speed bonus = round(max bonus × time remaining ÷ answer time).</p>
-          <p className="mt-2 text-xs text-brand">Changing scoring, answer time or the live pack starts a new competition leaderboard so results stay comparable.</p>
         </Card>
         <Card title="Sound">
           <div className="grid gap-3 md:grid-cols-2">
@@ -123,9 +122,7 @@ export function GameSettingsSection() {
               <option value="system">Follow Windows setting</option><option value="on">Always reduce motion</option><option value="off">Full motion</option>
             </select>
           </Field>
-          <Toggle label="Show leaderboard to players" checked={s.display.leaderboardVisible} onChange={(v) => f.set(['display', 'leaderboardVisible'], v)} />
           <Toggle label="Show performance titles on results" checked={s.display.performanceTitlesEnabled} onChange={(v) => f.set(['display', 'performanceTitlesEnabled'], v)} />
-          {num('Leaderboard entries shown', ['display', 'leaderboardSize'], s.display.leaderboardSize, { min: 3, max: 25 })}
         </Card>
         <Card title="Captions">
           <p className="mb-3 text-sm text-ink-dim">
@@ -207,8 +204,8 @@ export function BrandingSection() {
             {imagePicker('Logo', 'logo', 'logoAssetId')}
             {imagePicker('Background artwork', 'background', 'backgroundAssetId')}
             <p className="rounded-[0.3rem] border border-line bg-page-2 p-3 text-xs text-ink-faint">
-              Colours live in <b className="text-ink">Theme &amp; look</b>, which sets them for the booth screen,
-              the leaderboard display and this dashboard at once. Your brand colours were carried over there.
+              Colours live in <b className="text-ink">Theme &amp; look</b>, which sets them for the booth screen
+              and this dashboard at once. Your brand colours were carried over there.
             </p>
           </div>
         </Card>

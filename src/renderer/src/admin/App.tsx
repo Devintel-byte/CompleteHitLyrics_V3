@@ -1,5 +1,5 @@
 import { useCallback, useState } from 'react';
-import { Gauge, Images, Monitor, Palette, Playlist, Sliders, Trophy, UsersThree, VinylRecord, Wrench } from '@phosphor-icons/react';
+import { Gauge, Images, Monitor, Palette, Playlist, Sliders, UsersThree, VinylRecord, Wrench } from '@phosphor-icons/react';
 import type { Icon } from '@phosphor-icons/react';
 import { DEFAULT_SETTINGS } from '@shared/settings';
 import { useTheme } from '../lib/use-theme';
@@ -8,12 +8,12 @@ import { Button, NoticeProvider, SettingsProvider, admin, useLoad, useRun } from
 import { SongsSection } from './sections/Songs';
 import { PacksSection } from './sections/Packs';
 import { BrandingSection, GameSettingsSection } from './sections/Settings';
-import { CompetitionsSection, MaintenanceSection, OverviewSection, SessionsSection } from './sections/Ops';
+import { MaintenanceSection, OverviewSection, SessionsSection } from './sections/Ops';
 import { ThemeSection } from './sections/Theme';
 import { ScreensSection } from './sections/Screens';
 
 type SectionId =
-  | 'overview' | 'sessions' | 'competitions'
+  | 'overview' | 'sessions'
   | 'songs' | 'packs'
   | 'settings' | 'theme' | 'screens' | 'branding' | 'maintenance';
 
@@ -29,7 +29,6 @@ const GROUPS: { label: string; items: NavItem[] }[] = [
     items: [
       { id: 'overview', label: 'Booth', icon: Gauge },
       { id: 'sessions', label: 'Sessions', icon: UsersThree },
-      { id: 'competitions', label: 'Leaderboards', icon: Trophy },
     ],
   },
   {
@@ -57,12 +56,11 @@ const SECTIONS = GROUPS.flatMap((g) => g.items);
 const BLURB: Record<SectionId, string> = {
   overview: 'Whether the booth is ready to take a player right now.',
   sessions: 'Every game played on this machine, and what happened in each round.',
-  competitions: 'Scoreboards. Start a fresh one to reset the standings between events.',
   songs: 'Your library. A song needs audio, timing marks, three answers and a rights note.',
-  packs: 'The five songs a player gets, in order. One pack is live at a time.',
+  packs: 'Sets of songs in play order. Make several live and each player gets a mix of them, round by round.',
   settings: 'Timers, scoring and captions. Changes apply to the next player, never mid-game.',
-  theme: 'Colour, type and feel, across the booth, the leaderboard screen and this window.',
-  screens: 'Which monitor shows the game, and whether a leaderboard runs on its own screen.',
+  theme: 'Colour, type and feel, across the booth and this window.',
+  screens: 'Which monitor shows the game, and whether it takes over the screen.',
   branding: 'Your logo, background and the words players read.',
   maintenance: 'Backups, restores and clearing out unused files.',
 };
@@ -88,7 +86,6 @@ function Shell() {
     theme: ThemeSection,
     screens: ScreensSection,
     sessions: SessionsSection,
-    competitions: CompetitionsSection,
     maintenance: MaintenanceSection,
   }[section];
 
@@ -101,7 +98,7 @@ function Shell() {
           {/* Both tones are rendered; the theme's light/dark mode decides which one shows. */}
           <img className="rail-logo on-dark" src={BRAND.logoOnDark} alt={BRAND.eventName} />
           <img className="rail-logo on-light" src={BRAND.logoOnLight} alt={BRAND.eventName} />
-          <p className="rail-mark mt-2.5 text-[0.82rem] whitespace-nowrap">Complete the Hit</p>
+          <p className="rail-mark mt-3 text-[0.72rem] whitespace-nowrap">Complete the Hit</p>
         </div>
 
         <div className="flex min-h-0 flex-1 flex-col gap-5 overflow-y-auto">

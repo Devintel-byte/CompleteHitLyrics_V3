@@ -76,13 +76,13 @@ Downgrading is refused if the database was migrated by a newer version: restore 
 
 ## Re-using a machine that was used for rehearsal or demos
 
-A machine that has already been played on carries that history in its data folder: songs, packs, sessions and the leaderboard. Before it goes in front of the public, clear it:
+A machine that has already been played on carries that history in its data folder: songs, packs and sessions. Before it goes in front of the public, clear it:
 
 ```bash
 node scripts/reset-for-production.mjs --history --demo --dry-run   # review first
 node scripts/reset-for-production.mjs --history --demo             # then run it
 ```
 
-`--history` removes every session, recorded round and competition (the whole leaderboard). `--demo` removes songs tagged `demo` and any pack that uses them; use `--content` instead to remove **all** songs and packs. All settings are kept, a timestamped copy of the database is written to `backups\` first, and unreferenced media files are swept afterwards.
+`--history` removes every session and recorded round (plus any competition rows left from older versions). `--demo` removes songs tagged `demo` and any pack that uses them; use `--content` instead to remove **all** songs and packs. All settings are kept, a timestamped copy of the database is written to `backups\` first, and unreferenced media files are swept afterwards.
 
 Close the app before running it. Afterwards, confirm the dashboard Overview reports **READY**.

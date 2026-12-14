@@ -35,7 +35,7 @@ test.describe('operator dashboard', () => {
     expect(tables).toEqual([]);
   });
 
-  test('admin cannot open over an active session; ending it makes the session unranked', async () => {
+  test('admin cannot open over an active session; opening it ends the session', async () => {
     dir = await prepareDataDir();
     const { app, page } = await launch(dir);
     await page.getByTestId('play').click();
@@ -95,7 +95,7 @@ test.describe('operator dashboard', () => {
     expect(versions).toEqual([{ version: 1, status: 'archived' }, { version: 2, status: 'published' }]);
   });
 
-  test('settings changes apply to new sessions only and start a new competition', async () => {
+  test('settings changes apply to new sessions only', async () => {
     dir = await prepareDataDir();
     const { app, page } = await launch(dir);
     await playSession(page, 'Before', 'ccccc');
@@ -104,7 +104,7 @@ test.describe('operator dashboard', () => {
     await admin.getByTestId('nav-settings').click();
     await admin.getByTestId('answer-seconds').fill('4');
     await admin.getByTestId('save-settings').click();
-    await expect(admin.getByTestId('notice-ok')).toContainText('new competition');
+    await expect(admin.getByTestId('notice-ok')).toContainText('new sessions only');
     await Promise.all([admin.waitForEvent('close'), admin.getByTestId('nav-launch').click({ noWaitAfter: true }).catch(() => undefined)]);
     await page.getByTestId('play').click();
     await page.getByTestId('nickname').fill('After');
@@ -112,10 +112,11 @@ test.describe('operator dashboard', () => {
     await expect(page.getByTestId('instructions-numbers')).toHaveText('5 songs. 4 seconds each.');
     await app.close();
     const d = db(dir);
-    const rows = d.prepare('SELECT nickname, settings_json, competition_id FROM sessions ORDER BY started_at').all() as { nickname: string; settings_json: string; competition_id: string }[];
+    const rows = d.prepare('SELECT nickname, settings_json, competition_id FROM sessions ORDER BY started_at').all() as { nickname: string; settings_json: string; competition_id: string | null }[];
     d.close();
     expect(JSON.parse(rows[0]!.settings_json).gameplay.answerMs).toBe(3000);
     expect(JSON.parse(rows[1]!.settings_json).gameplay.answerMs).toBe(4000);
-    expect(rows[0]!.competition_id).not.toBe(rows[1]!.competition_id);
+    // No leaderboard: sessions are never grouped into competitions any more.
+    expect(rows.map((r) => r.competition_id)).toEqual([null, null]);
   });
 });

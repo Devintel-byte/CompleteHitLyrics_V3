@@ -4,8 +4,8 @@
  * against the sending window, authenticated (admin) and validated with zod.
  */
 import { contextBridge, ipcRenderer } from 'electron';
-import { AdminChannels, LeaderboardChannels, LeaderboardEvents, PlayerChannels, PlayerEvents } from '../shared/channels';
-import type { AdminApi, BoardApi, PlayerApi } from '../shared/ipc';
+import { AdminChannels, PlayerChannels, PlayerEvents } from '../shared/channels';
+import type { AdminApi, PlayerApi } from '../shared/ipc';
 
 const invoke = (channel: string) => (payload?: unknown) => ipcRenderer.invoke(channel, payload);
 const subscribe = (channel: string) => (cb: () => void) => {
@@ -22,14 +22,8 @@ const subscribeWith = (channel: string) => (cb: (reason: string) => void) => {
 
 const path = (globalThis as { location?: { pathname: string } }).location?.pathname ?? '';
 const isAdmin = /\/admin\.html$/.test(path);
-const isBoard = /\/leaderboard\.html$/.test(path);
 
-if (isBoard) {
-  // Read-only display surface: two getters and a refresh signal, nothing that can change state.
-  const api = Object.fromEntries(Object.entries(LeaderboardChannels).map(([name, channel]) => [name, invoke(channel as string)])) as unknown as BoardApi;
-  api.onChanged = subscribe(LeaderboardEvents.changed);
-  contextBridge.exposeInMainWorld('cthBoard', api);
-} else if (isAdmin) {
+if (isAdmin) {
   const api = Object.fromEntries(Object.entries(AdminChannels).map(([name, channel]) => [name, invoke(channel as string)])) as unknown as AdminApi;
   contextBridge.exposeInMainWorld('cthAdmin', api);
 } else {

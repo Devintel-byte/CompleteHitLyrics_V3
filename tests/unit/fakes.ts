@@ -11,7 +11,7 @@ export const CORRECT_INDEX = [0, 1, 2, 0, 1];
 
 export function makePlan(rounds = 5, settings = DEFAULT_SETTINGS): SessionPlan {
   return {
-    sessionId: '11111111-1111-4111-8111-111111111111', nickname: 'Tester', settings, ranked: true,
+    sessionId: '11111111-1111-4111-8111-111111111111', nickname: 'Tester', settings,
     maxScore: rounds * (settings.gameplay.correctPoints + settings.gameplay.maxSpeedBonus),
     rounds: Array.from({ length: rounds }, (_, r) => ({
       roundIndex: r, questionVersionId: `q${r}`, audioUrl: `cth-media://asset/a${r}`, listeningStartMs: 1000, cutMs: 4000, revealEndMs: 6000,
@@ -84,10 +84,9 @@ export function makeApi(plan = makePlan(), boot = makeBoot()) {
     completeSession: vi.fn(async (id) => {
       const rs = [...saved.values()];
       return { sessionId: id, nickname: 'Tester', finalScore: rs.reduce((a, r) => a + r.roundScore, 0), correctCount: rs.filter((r) => r.outcome === 'correct').length,
-        totalRounds: plan.rounds.length, maxScore: plan.maxScore, performanceTitle: null, status: 'completed' as const, rank: 1 };
+        totalRounds: plan.rounds.length, maxScore: plan.maxScore, performanceTitle: null, status: 'completed' as const };
     }),
     abandonSession: vi.fn(async (_id, reason) => { calls.abandon.push(reason); return { done: true }; }),
-    leaderboard: vi.fn(async () => ({ competitionName: 'C', entries: [] })),
     log: vi.fn(),
   };
   return { api, saved, calls, failNextSubmits: (n: number) => { failSubmits = n; } };

@@ -164,7 +164,6 @@ describe('game state machine', () => {
     await flush(0);
     expect(t.state()).toBe('ROUND_WARMUP');
     expect(t.actor.getSnapshot().context.roundIndex).toBe(1); // interrupted question is not replayed
-    expect(t.actor.getSnapshot().context.plan?.ranked).toBe(false);
   });
 
   it('audio device failure during answering-phase listening is an interruption, not a wrong answer', async () => {

@@ -4,7 +4,7 @@
  * Every timer, audio node and callback is owned by a state and cancelled when that state exits.
  */
 import { assign, fromCallback, fromPromise, setup, type ActorRefFrom } from 'xstate';
-import type { AnswerResult, BootInfo, LeaderboardView, SessionPlan, SessionSummary } from '@shared/ipc';
+import type { AnswerResult, BootInfo, SessionPlan, SessionSummary } from '@shared/ipc';
 import type { AudioEngineLike } from './audio-engine';
 import { AudioUnavailableError } from './audio-engine';
 import { errorCode, errorMessage } from '../lib/api';
@@ -17,7 +17,6 @@ export interface GameApi {
   interruptRound(sessionId: string, roundIndex: number, reason: string): Promise<unknown>;
   completeSession(sessionId: string): Promise<SessionSummary>;
   abandonSession(sessionId: string, reason: string): Promise<unknown>;
-  leaderboard(): Promise<LeaderboardView>;
   log(level: 'info' | 'warn' | 'error', message: string): void;
 }
 
@@ -50,8 +49,6 @@ export interface GameContext {
   results: AnswerResult[];
   totalScore: number;
   summary: SessionSummary | null;
-  leaderboard: LeaderboardView | null;
-  leaderboardReturn: 'ATTRACT' | 'RESULTS';
   error: { kind: 'audio' | 'asset' | 'save' | 'session' | 'boot'; message: string; retry: RetryTarget } | null;
   operator: { reason: OperatorReason; detail: string; roundInterrupted: boolean } | null;
   currentRoundRecorded: boolean;
@@ -69,7 +66,6 @@ export type GameEvent =
   | { type: 'REVEAL_END'; token: number }
   | { type: 'AUDIO_FAILED'; token: number; reason: string }
   | { type: 'NEXT_PLAYER' }
-  | { type: 'SHOW_LEADERBOARD' }
   | { type: 'ACTIVITY' }
   | { type: 'RETRY' }
   | { type: 'END' }
@@ -120,7 +116,6 @@ export function createGameMachine(deps: GameDeps) {
       confirm: fromPromise(({ input }: { input: { sessionId: string; roundIndex: number } }) => api.confirmRound(input.sessionId, input.roundIndex)),
       complete: fromPromise(({ input }: { input: { sessionId: string } }) => api.completeSession(input.sessionId)),
       interrupt: fromPromise(({ input }: { input: { sessionId: string; roundIndex: number; reason: string } }) => api.interruptRound(input.sessionId, input.roundIndex, input.reason)),
-      leaderboard: fromPromise(() => api.leaderboard()),
     },
     delays: {
       IDLE: ({ context }) => context.boot?.settings.gameplay.idleTimeoutMs ?? 60000,
@@ -136,8 +131,6 @@ export function createGameMachine(deps: GameDeps) {
       moreRounds: ({ context }) => context.roundIndex + 1 < (context.plan?.rounds.length ?? 0),
       nicknameRejected: ({ event }) => errorCode((event as { error?: unknown }).error) === 'NICKNAME',
       notReadyError: ({ event }) => errorCode((event as { error?: unknown }).error) === 'NOT_READY',
-      leaderboardVisible: ({ context }) => !!context.boot?.settings.display.leaderboardVisible,
-      returnToResults: ({ context }) => context.leaderboardReturn === 'RESULTS' && !!context.summary,
       retryIs: ({ context }, params: { target: RetryTarget }) => context.error?.retry === params.target,
       operatorReasonIs: ({ context }, params: { reason: OperatorReason }) => context.operator?.reason === params.reason,
       decisionIs: ({ event }, params: { decision: string }) => event.type === 'OPERATOR_DONE' && event.decision === params.decision,
@@ -183,7 +176,7 @@ export function createGameMachine(deps: GameDeps) {
   }).createMachine({
     id: 'game',
     initial: 'BOOTING',
-    context: { ...emptySession, boot: null, roundToken: 0, leaderboard: null, leaderboardReturn: 'ATTRACT', celebrate: 0 },
+    context: { ...emptySession, boot: null, roundToken: 0, celebrate: 0 },
     on: {
       // Admin while not in a timed round: show the operator gate (the main process never opens admin over a session).
       ADMIN_REQUESTED: {
@@ -209,7 +202,6 @@ export function createGameMachine(deps: GameDeps) {
         entry: ['resetSession', 'stopAudio'],
         on: {
           PLAY: 'NAME_ENTRY',
-          SHOW_LEADERBOARD: { guard: 'leaderboardVisible', target: 'LEADERBOARD', actions: assign({ leaderboardReturn: 'ATTRACT' }) },
           CONTENT_CHANGED: 'BOOTING',
         },
       },
@@ -405,31 +397,6 @@ export function createGameMachine(deps: GameDeps) {
         on: {
           ACTIVITY: { target: 'RESULTS', reenter: true },
           NEXT_PLAYER: 'ATTRACT',
-          SHOW_LEADERBOARD: { guard: 'leaderboardVisible', target: 'LEADERBOARD', actions: assign({ leaderboardReturn: 'RESULTS' }) },
-        },
-      },
-
-      LEADERBOARD: {
-        initial: 'loading',
-        after: {
-          IDLE: [
-            { guard: 'screenHidden', target: 'LEADERBOARD', reenter: true },
-            { target: 'ATTRACT' },
-          ],
-        },
-        on: {
-          BACK: [{ guard: 'returnToResults', target: 'RESULTS' }, { target: 'ATTRACT' }],
-          NEXT_PLAYER: 'ATTRACT',
-        },
-        states: {
-          loading: {
-            invoke: {
-              src: 'leaderboard',
-              onDone: { target: 'shown', actions: assign(({ event }) => ({ leaderboard: event.output })) },
-              onError: { target: 'shown', actions: assign({ leaderboard: { competitionName: null, entries: [] } }) },
-            },
-          },
-          shown: {},
         },
       },
 
@@ -469,7 +436,7 @@ export function createGameMachine(deps: GameDeps) {
             invoke: {
               src: 'interrupt',
               input: ({ context }) => ({ sessionId: context.plan!.sessionId, roundIndex: context.roundIndex, reason: context.operator?.detail || context.operator?.reason || 'interrupted' }),
-              onDone: { target: 'awaiting', actions: assign(({ context }) => ({ currentRoundRecorded: true, plan: context.plan ? { ...context.plan, ranked: false } : null })) },
+              onDone: { target: 'awaiting', actions: assign({ currentRoundRecorded: true }) },
               onError: { target: 'awaiting', actions: { type: 'log', params: ({ event }) => ({ level: 'error' as const, message: `interrupt record failed: ${errorMessage(event.error)}` }) } },
             },
           },
@@ -482,7 +449,7 @@ export function createGameMachine(deps: GameDeps) {
                 { guard: { type: 'decisionIs', params: { decision: 'open_admin' } }, target: '#game.ATTRACT' },
                 { guard: { type: 'decisionIs', params: { decision: 'end_session' } }, target: '#game.ATTRACT' },
                 // Continue after an interrupted round: the interrupted round is skipped, never replayed.
-                { guard: { type: 'decisionIs', params: { decision: 'continue_unranked' } }, target: '#game.ROUND_SAVING', actions: assign(({ context }) => ({ operator: null, plan: context.plan ? { ...context.plan, ranked: false } : null })) },
+                { guard: { type: 'decisionIs', params: { decision: 'continue_unranked' } }, target: '#game.ROUND_SAVING', actions: assign({ operator: null }) },
                 // Admin gate cancelled when nothing timed was interrupted: resume safely.
                 { guard: ({ context, event }) => event.type === 'OPERATOR_DONE' && event.decision === 'cancel' && (!context.plan || !!context.summary), target: '#game.ATTRACT' },
                 { guard: ({ context, event }) => event.type === 'OPERATOR_DONE' && event.decision === 'cancel' && context.currentRoundRecorded, target: '#game.ROUND_SAVING', actions: assign({ operator: null }) },

@@ -1,7 +1,7 @@
 import { app, dialog, powerMonitor, screen, type BrowserWindow, type IpcMainInvokeEvent } from 'electron';
 import { basename, join } from 'node:path';
 import { readFileSync, statSync, writeFileSync } from 'node:fs';
-import { AdminChannels, AdminSchemas, LeaderboardChannels, LeaderboardEvents, PlayerChannels, PlayerEvents, PlayerSchemas, type BootInfo, type OverviewDto, type PublicBranding } from '@shared/ipc';
+import { AdminChannels, AdminSchemas, PlayerChannels, PlayerEvents, PlayerSchemas, type BootInfo, type OverviewDto, type PublicBranding } from '@shared/ipc';
 import { maximumScore } from '@shared/scoring';
 import { SRT_MAX_BYTES, SRT_MAX_CUES, parseSrt } from '@shared/srt';
 import { DEFAULT_SETTINGS, type Settings } from '@shared/settings';
@@ -9,14 +9,13 @@ import { handle } from './ipc/wrap';
 import { AppError, audit } from './services/core';
 import { MediaService } from './services/media-service';
 import type { Services } from './services';
-import { createAdminWindow, createLeaderboardWindow, createPlayerWindow, listDisplays, openManagedFolder, placeOnDisplay, resolveDisplay, type WindowOptions } from './windows';
+import { createAdminWindow, createPlayerWindow, listDisplays, openManagedFolder, placeOnDisplay, resolveDisplay, type WindowOptions } from './windows';
 
-const IDLE_PLAYER_STATES = new Set(['ATTRACT', 'BOOTING', 'OPERATOR_REQUIRED', 'LEADERBOARD', 'RESULTS', 'NAME_ENTRY']);
+const IDLE_PLAYER_STATES = new Set(['ATTRACT', 'BOOTING', 'OPERATOR_REQUIRED', 'RESULTS', 'NAME_ENTRY']);
 
 export class AppController {
   player: BrowserWindow | null = null;
   admin: BrowserWindow | null = null;
-  board: BrowserWindow | null = null;
   private playerState = { state: 'BOOTING', inSession: false };
   private allowQuit = false;
 
@@ -104,41 +103,17 @@ export class AppController {
 
   private notifyContentChanged(): void {
     if (this.player && !this.player.isDestroyed()) this.player.webContents.send(PlayerEvents.contentChanged);
-    this.notifyBoardChanged();
-  }
-
-  /** Tells the leaderboard display to re-read the board (session finished, settings changed). */
-  notifyBoardChanged(): void {
-    if (this.board && !this.board.isDestroyed()) this.board.webContents.send(LeaderboardEvents.changed);
-  }
-
-  /** Opens, closes or moves the dedicated leaderboard window to match the saved settings. */
-  syncBoardWindow(): void {
-    const cfg = this.s.settings.get().screens.leaderboard;
-    const open = this.board && !this.board.isDestroyed();
-    if (!cfg.enabled) {
-      if (open) this.board!.destroy();
-      this.board = null;
-      return;
-    }
-    if (open) {
-      placeOnDisplay(this.board!, cfg.displayId, true);
-      this.notifyBoardChanged();
-      return;
-    }
-    this.board = createLeaderboardWindow(this.opts, cfg.displayId);
-    this.board.on('closed', () => { this.board = null; });
   }
 
   /**
-   * Re-applies the whole screen assignment: the game window, then the leaderboard window.
+   * Re-applies the screen assignment of the game window.
    *
    * `atStartup` keeps a development run usable. An installed booth comes up fullscreen or in kiosk
    * mode immediately, but when the dashboard opens beside the game at start-up, taking over the
    * screen would bury it. There the settings apply the moment the operator saves them or presses
    * "Put windows back", so the controls still demonstrably work.
    */
-  applyScreens(atStartup = false): { gameDisplay: string; leaderboardDisplay: string | null } {
+  applyScreens(atStartup = false): { gameDisplay: string } {
     const cfg = this.s.settings.get().screens;
     const mayTakeOver = this.opts.allowTakeover !== false && (!atStartup || this.opts.booth);
     const fullscreen = cfg.gameFullscreen && mayTakeOver;
@@ -147,12 +122,11 @@ export class AppController {
     if (this.player && !this.player.isDestroyed()) {
       placeOnDisplay(this.player, cfg.gameDisplayId, fullscreen, kiosk);
     }
-    this.syncBoardWindow();
     // The game may have just taken the screen (or given it back), so re-check the dashboard.
     this.liftAdmin();
     if (this.admin && !this.admin.isDestroyed() && this.gameOwnsScreen()) this.admin.focus();
     const name = (id: number | null) => listDisplays().find((d) => d.id === resolveDisplay(id).id)?.label ?? 'Primary';
-    return { gameDisplay: name(cfg.gameDisplayId), leaderboardDisplay: cfg.leaderboard.enabled ? name(cfg.leaderboard.displayId) : null };
+    return { gameDisplay: name(cfg.gameDisplayId) };
   }
 
   /** Hidden entry points (shortcut / gesture). Never opens admin over an active session. */
@@ -207,9 +181,6 @@ export class AppController {
   private playerGuard = (e: IpcMainInvokeEvent) => {
     if (!this.player || e.sender.id !== this.player.webContents.id) throw new AppError('FORBIDDEN', 'Not allowed.');
   };
-  private boardGuard = (e: IpcMainInvokeEvent) => {
-    if (!this.board || this.board.isDestroyed() || e.sender.id !== this.board.webContents.id) throw new AppError('FORBIDDEN', 'Not allowed.');
-  };
   private adminSender = (e: IpcMainInvokeEvent) => {
     if (!this.admin || this.admin.isDestroyed() || e.sender.id !== this.admin.webContents.id) throw new AppError('FORBIDDEN', 'Not allowed.');
   };
@@ -242,25 +213,18 @@ export class AppController {
 
   private overview(): OverviewDto {
     const ready = this.s.content.readiness();
-    const pack = ready.activePackVersionId ? this.s.content.packName(ready.activePackVersionId) : null;
-    const comp = this.s.competitions.active();
     return {
       appVersion: this.appVersion,
-      activePack: pack && ready.activePackVersionId ? { packName: pack.name, packVersionId: ready.activePackVersionId, version: pack.version } : null,
+      livePacks: ready.livePackVersionIds.flatMap((id) => {
+        const pack = this.s.content.packName(id);
+        return pack ? [{ packName: pack.name, packVersionId: id, version: pack.version }] : [];
+      }),
       ready: ready.ready, notReadyReasons: ready.reasons,
       missingMedia: this.s.media.missing().map((m) => ({ assetId: m.id, originalName: m.original_name })),
       invalidContent: this.s.content.invalidPublishedContent(),
       completedSessions: this.s.sessions.completedCount(), lastBackupAt: this.s.settings.lastBackupAt(),
-      activeCompetition: comp ? { id: comp.id, name: comp.name } : null, dataPath: this.s.ctx.paths.root, logsPath: this.s.ctx.paths.logsDir,
+      dataPath: this.s.ctx.paths.root, logsPath: this.s.ctx.paths.logsDir,
     };
-  }
-
-  /** Re-anchors the active competition after a material change, so the next session is ranked separately. */
-  private syncCompetition(): boolean {
-    const ready = this.s.content.readiness();
-    if (!ready.ready || !ready.activePackVersionId) return false;
-    const settings = this.s.settings.get();
-    return this.s.competitions.ensureForCurrent(settings, ready.activePackVersionId, settings.gameplay.songsPerSession).rolled;
   }
 
   private async saveDialog(title: string, defaultName: string, ext: { name: string; extensions: string[] }): Promise<string | null> {
@@ -285,17 +249,8 @@ export class AppController {
     handle(PlayerChannels.submitAnswer, P.submitAnswer, pg, (p) => s.sessions.submitAnswer(p), log);
     handle(PlayerChannels.confirmRound, P.confirmRound, pg, (p) => s.sessions.confirmRound(p.sessionId, p.roundIndex), log);
     handle(PlayerChannels.interruptRound, P.interruptRound, pg, (p) => s.sessions.interruptRound(p.sessionId, p.roundIndex, p.reason), log);
-    handle(PlayerChannels.completeSession, P.completeSession, pg, (p) => {
-      const summary = s.sessions.complete(p.sessionId);
-      this.notifyBoardChanged(); // a new score just landed on the public board
-      return summary;
-    }, log);
+    handle(PlayerChannels.completeSession, P.completeSession, pg, (p) => s.sessions.complete(p.sessionId), log);
     handle(PlayerChannels.abandonSession, P.abandonSession, pg, (p) => (s.sessions.abandon(p.sessionId, p.reason), { done: true as const }), log);
-    handle(PlayerChannels.leaderboard, null, pg, () => {
-      const settings = s.settings.get();
-      if (!settings.display.leaderboardVisible) return { competitionName: null, entries: [] };
-      return s.competitions.leaderboard(s.competitions.active()?.id ?? null, settings.display.leaderboardSize);
-    }, log);
     handle(PlayerChannels.reportState, P.reportState, pg, (p) => ((this.playerState = p), null), log);
     handle(PlayerChannels.requestAdmin, null, pg, () => (this.requestAdmin(), null), log);
     handle(PlayerChannels.operatorResolve, P.operatorResolve, pg, (p) => {
@@ -311,17 +266,6 @@ export class AppController {
       return null;
     }, log);
     handle(PlayerChannels.log, P.log, pg, (p) => (log[p.level](`renderer: ${p.message}`), null), log);
-
-    // ---- leaderboard display (read-only)
-    const bg = this.boardGuard;
-    handle(LeaderboardChannels.boot, null, bg, () => {
-      const settings = s.settings.get();
-      return { settings, branding: this.branding(settings), competitionName: s.competitions.active()?.name ?? null };
-    }, log);
-    handle(LeaderboardChannels.board, null, bg, () => {
-      const settings = s.settings.get();
-      return s.competitions.leaderboard(s.competitions.active()?.id ?? null, settings.screens.leaderboard.size);
-    }, log);
 
     // ---- admin: overview & media
     handle(AdminChannels.overview, null, ag, () => this.overview(), log);
@@ -375,7 +319,11 @@ export class AppController {
     handle(AdminChannels.packsPublish, A.id, ag, (p) => s.content.publishPack(p.id), log);
     handle(AdminChannels.packsActivate, A.id, ag, (p) => {
       s.content.activatePack(p.id);
-      this.syncCompetition();
+      this.notifyContentChanged();
+      return null;
+    }, log);
+    handle(AdminChannels.packsDeactivate, A.id, ag, (p) => {
+      s.content.deactivatePack(p.id);
       this.notifyContentChanged();
       return null;
     }, log);
@@ -392,21 +340,19 @@ export class AppController {
       // never make the game jump to another monitor or go fullscreen underneath the dashboard.
       const before = JSON.stringify(s.settings.get().screens);
       const settings = s.settings.save(p.settings);
-      const competitionRolled = this.syncCompetition();
       if (JSON.stringify(settings.screens) !== before) this.applyScreens();
       this.notifyContentChanged();
-      return { settings, competitionRolled };
+      return { settings };
     }, log);
     handle(AdminChannels.settingsReset, A.confirm, ag, () => {
       const before = JSON.stringify(s.settings.get().screens);
       const settings = s.settings.save(structuredClone(DEFAULT_SETTINGS));
-      this.syncCompetition();
       if (JSON.stringify(settings.screens) !== before) this.applyScreens();
       this.notifyContentChanged();
       return settings;
     }, log);
 
-    // ---- admin: sessions & competitions
+    // ---- admin: sessions
     handle(AdminChannels.sessionsList, A.sessionFilter, ag, (p) => s.sessions.list(p), log);
     handle(AdminChannels.sessionsGet, A.id, ag, (p) => s.sessions.detail(p.id), log);
     handle(AdminChannels.sessionsExportCsv, A.sessionFilter, ag, async (p) => {
@@ -417,10 +363,6 @@ export class AppController {
       audit(s.ctx, 'sessions.export_csv', { type: 'sessions' }, { file });
       return { ok: true, message: 'Sessions exported.', path: file };
     }, log);
-    handle(AdminChannels.sessionsSetExcluded, A.exclude, ag, (p) => (s.sessions.setExcluded(p.sessionId, p.excluded, p.reason), null), log);
-    handle(AdminChannels.competitionsList, null, ag, () => s.competitions.list(), log);
-    handle(AdminChannels.competitionsStart, A.startCompetition, ag, (p) => s.competitions.startNew(p.name, s.settings.get()), log);
-    handle(AdminChannels.competitionsLeaderboard, A.id, ag, (p) => s.competitions.leaderboard(p.id), log);
 
     // ---- admin: backup / import / export
     handle(AdminChannels.backupCreate, null, ag, async () => {

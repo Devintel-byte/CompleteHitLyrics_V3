@@ -7,7 +7,7 @@ import { useTheme } from '../lib/use-theme';
 import { Confetti } from '../ui/confetti';
 import { BRAND } from '../lib/brand';
 import {
-  AnsweringScreen, AttractScreen, ErrorScreen, Hud, InstructionsScreen, LeaderboardScreen, ListeningScreen, Message,
+  AnsweringScreen, AttractScreen, ErrorScreen, Hud, InstructionsScreen, ListeningScreen, Message,
   NameEntryScreen, OperatorScreen, ResultsScreen, RevealScreen, type OperatorChoice,
 } from './screens';
 
@@ -28,7 +28,6 @@ const gameApi: GameApi = {
   interruptRound: (sessionId, roundIndex, reason) => unwrap(cth.interruptRound({ sessionId, roundIndex, reason: reason.slice(0, 80) })),
   completeSession: (sessionId) => unwrap(cth.completeSession({ sessionId })),
   abandonSession: (sessionId, reason) => unwrap(cth.abandonSession({ sessionId, reason })),
-  leaderboard: () => unwrap(cth.leaderboard()),
   log: (level, message) => void cth.log({ level, message: message.slice(0, 2000) }),
 };
 
@@ -150,7 +149,7 @@ export function App() {
       body = <Message title="LOADING" testId="screen-booting" />;
       break;
     case 'ATTRACT':
-      body = c.boot && <AttractScreen boot={c.boot} onPlay={() => send({ type: 'PLAY' })} onLeaderboard={() => send({ type: 'SHOW_LEADERBOARD' })} onCornerTap={cornerTap} />;
+      body = c.boot && <AttractScreen boot={c.boot} onPlay={() => send({ type: 'PLAY' })} onCornerTap={cornerTap} />;
       break;
     case 'NAME_ENTRY':
       body = <NameEntryScreen maxLength={c.boot!.settings.gameplay.nicknameMaxLength} serverError={c.nicknameError} busy={snap.matches({ NAME_ENTRY: 'creating' })}
@@ -189,12 +188,8 @@ export function App() {
       body = <Message title="FINAL SCORE…" testId="screen-completing" />;
       break;
     case 'RESULTS':
-      body = c.summary && <ResultsScreen summary={c.summary} heading={c.plan!.settings.copy.resultsHeading} ranked={c.plan!.ranked && c.summary.status === 'completed'}
-        leaderboardVisible={c.plan!.settings.display.leaderboardVisible}
-        onNext={() => send({ type: 'NEXT_PLAYER' })} onLeaderboard={() => send({ type: 'SHOW_LEADERBOARD' })} />;
-      break;
-    case 'LEADERBOARD':
-      body = <LeaderboardScreen board={c.leaderboard} highlight={c.summary?.sessionId ?? null} loading={snap.matches({ LEADERBOARD: 'loading' })} onBack={() => send({ type: 'BACK' })} />;
+      body = c.summary && <ResultsScreen summary={c.summary} heading={c.plan!.settings.copy.resultsHeading}
+        onNext={() => send({ type: 'NEXT_PLAYER' })} />;
       break;
     case 'RECOVERABLE_ERROR':
       body = <ErrorScreen kind={c.error?.kind ?? 'unknown'} message={c.error?.message ?? ''}
@@ -226,20 +221,20 @@ export function App() {
         { label: 'MARK ABANDONED', testId: 'op-abandon', onChoose: async () => { await resolve({ kind: 'recovery', sessionId: p.sessionId, decision: 'mark_abandoned' }); send({ type: 'OPERATOR_DONE', decision: 'resolved' }); } },
       ];
       return <OperatorScreen title="SESSION INTERRUPTED" choices={choices}
-        body={`"${p.nickname}" stopped unexpectedly (${p.reason}). ${p.roundsSaved} of ${p.totalRounds} rounds were saved. The session will not be ranked and will not be replayed.`} />;
+        body={`"${p.nickname}" stopped unexpectedly (${p.reason}). ${p.roundsSaved} of ${p.totalRounds} rounds were saved. It will not be replayed.`} />;
     }
     const sessionId = c.plan && !c.summary ? c.plan.sessionId : null;
     if (op.reason === 'interruption' || (op.reason === 'admin' && op.roundInterrupted)) {
       return <OperatorScreen title="PLAY PAUSED"
-        body={`This round was interrupted${op.detail ? ` (${op.detail})` : ''}. It is recorded as interrupted, not wrong, and won't be replayed. The session is no longer ranked.`}
+        body={`This round was interrupted${op.detail ? ` (${op.detail})` : ''}. It is recorded as interrupted, not wrong, and won't be replayed.`}
         choices={[
-          ...(sessionId ? [{ label: 'CONTINUE (UNRANKED)', primary: true, testId: 'op-continue', onChoose: async () => { await resolve({ kind: 'interruption', sessionId, decision: 'continue_unranked' }); send({ type: 'OPERATOR_DONE', decision: 'continue_unranked' }); } }] : []),
+          ...(sessionId ? [{ label: 'CONTINUE', primary: true, testId: 'op-continue', onChoose: async () => { await resolve({ kind: 'interruption', sessionId, decision: 'continue_unranked' }); send({ type: 'OPERATOR_DONE', decision: 'continue_unranked' }); } }] : []),
           ...(sessionId ? [{ label: 'END SESSION', testId: 'op-end', onChoose: async () => { await resolve({ kind: 'interruption', sessionId, decision: 'end_session' }); send({ type: 'OPERATOR_DONE', decision: 'end_session' }); } }] : []),
           { label: 'END & OPEN DASHBOARD', testId: 'op-open-admin', onChoose: async () => { await resolve({ kind: 'open_admin', sessionId }); send({ type: 'OPERATOR_DONE', decision: 'open_admin' }); } },
         ]} />;
     }
     return <OperatorScreen title="OPERATOR ACCESS"
-      body={sessionId ? 'A player session is in progress. Opening the dashboard ends it (unranked).' : 'Open the operator dashboard?'}
+      body={sessionId ? 'A player session is in progress. Opening the dashboard ends it.' : 'Open the operator dashboard?'}
       choices={[
         { label: sessionId ? 'END SESSION & OPEN DASHBOARD' : 'OPEN DASHBOARD', primary: true, testId: 'op-open-admin', onChoose: async () => { await resolve({ kind: 'open_admin', sessionId }); send({ type: 'OPERATOR_DONE', decision: 'open_admin' }); } },
         { label: 'BACK TO GAME', testId: 'op-cancel', onChoose: async () => { send({ type: 'OPERATOR_DONE', decision: 'cancel' }); } },

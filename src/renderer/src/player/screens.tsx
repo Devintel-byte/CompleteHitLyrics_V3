@@ -1,7 +1,7 @@
 import { useEffect, useLayoutEffect, useRef, useState, type ReactNode } from 'react';
-import { Check, Clock, MusicNotes, Trophy, X } from '@phosphor-icons/react';
+import { Check, Clock, MusicNotes, X } from '@phosphor-icons/react';
 import { Captions } from './Captions';
-import type { AnswerResult, BootInfo, LeaderboardView, PlanRound, SessionSummary } from '@shared/ipc';
+import type { AnswerResult, BootInfo, PlanRound, SessionSummary } from '@shared/ipc';
 import { NICKNAME_ERRORS, validateNickname } from '@shared/nickname';
 import { displaySeconds, remainingFraction, remainingMs } from '@shared/timing';
 import { truncateDisplay, displayLength } from '@shared/text';
@@ -21,7 +21,7 @@ export function Hud({ round, total, score }: { round: number; total: number; sco
 }
 
 // ------------------------------------------------------------------ attract
-export function AttractScreen({ boot, onPlay, onLeaderboard, onCornerTap }: { boot: BootInfo; onPlay(): void; onLeaderboard(): void; onCornerTap(): void }) {
+export function AttractScreen({ boot, onPlay, onCornerTap }: { boot: BootInfo; onPlay(): void; onCornerTap(): void }) {
   const c = boot.settings.copy;
   return (
     <main className="center attract" data-testid="screen-attract">
@@ -38,9 +38,6 @@ export function AttractScreen({ boot, onPlay, onLeaderboard, onCornerTap }: { bo
         <p className="sub">{c.attractSubheading}</p>
       </div>
       <button className="btn hero" onClick={onPlay} data-testid="play">{c.playLabel}</button>
-      {boot.settings.display.leaderboardVisible && (
-        <button className="btn ghost" onClick={onLeaderboard} data-testid="attract-leaderboard"><Trophy size="1em" style={{ verticalAlign: '-0.12em' }} /> LEADERBOARD</button>
-      )}
       <span className="version">v{boot.appVersion}</span>
     </main>
   );
@@ -274,7 +271,7 @@ export function RevealScreen({ round, result, copy, captions }: {
           {result.outcome !== 'correct' && <span className="points">+0</span>}
         </h1>
         <AnswerList options={round.options} state="locked" selectedId={result.selectedOptionId} result={result} />
-        {round.reveal && <div className="reveal-meta" data-testid="reveal-meta"><MusicNotes size="1em" weight="fill" aria-hidden="true" /> {round.reveal.songTitle} — {round.reveal.artist}</div>}
+        {round.reveal && <div className="reveal-meta" data-testid="reveal-meta"><MusicNotes size="1em" weight="fill" aria-hidden="true" /><span>{round.reveal.songTitle} — {round.reveal.artist}</span></div>}
       </section>
       {/* The cut-to-reveal caption: the missing lyric, shown only now that it is public. */}
       <Captions cues={round.captions?.reveal ?? []} startedAt={null} fontScale={captions.fontScale} bottomOffset={captions.bottomOffset} testId="captions-reveal" />
@@ -283,9 +280,9 @@ export function RevealScreen({ round, result, copy, captions }: {
   );
 }
 
-// ------------------------------------------------------------------ results & leaderboard
-export function ResultsScreen({ summary, heading, ranked, onNext, onLeaderboard, leaderboardVisible }: {
-  summary: SessionSummary; heading: string; ranked: boolean; onNext(): void; onLeaderboard(): void; leaderboardVisible: boolean;
+// ------------------------------------------------------------------ results
+export function ResultsScreen({ summary, heading, onNext }: {
+  summary: SessionSummary; heading: string; onNext(): void;
 }) {
   return (
     <main className="center" data-testid="screen-results">
@@ -295,35 +292,10 @@ export function ResultsScreen({ summary, heading, ranked, onNext, onLeaderboard,
       <div className="stat-row">
         <span className="chip"><strong data-testid="correct-count">{summary.correctCount}/{summary.totalRounds}</strong> CORRECT</span>
         <span className="chip">MAX <strong>{summary.maxScore.toLocaleString('en')}</strong></span>
-        {ranked && summary.rank !== null && <span className="chip">RANK <strong data-testid="rank">#{summary.rank}</strong></span>}
-        {!ranked && <span className="chip" data-testid="unranked">UNRANKED</span>}
       </div>
       <div className="actions">
-        {leaderboardVisible && <button className="btn secondary" onClick={onLeaderboard} data-testid="results-leaderboard">LEADERBOARD</button>}
         <button className="btn hero" onClick={onNext} data-testid="next-player">NEXT PLAYER</button>
       </div>
-    </main>
-  );
-}
-
-export function LeaderboardScreen({ board, highlight, onBack, loading }: { board: LeaderboardView | null; highlight: string | null; onBack(): void; loading: boolean }) {
-  return (
-    <main className="center" data-testid="screen-leaderboard">
-      <h1 className="display huge">LEADERBOARD</h1>
-      {board?.competitionName && <p className="sub" style={{ fontSize: 'calc(var(--u) * 1.8)' }}>{board.competitionName}</p>}
-      <div className="board">
-        {loading && <p className="sub">Loading…</p>}
-        {!loading && (board?.entries.length ?? 0) === 0 && <p className="sub">No scores yet. Be the first!</p>}
-        {board?.entries.map((e) => (
-          <div key={e.sessionId} className={`board-row ${e.sessionId === highlight ? 'me' : ''}`} data-testid="board-row">
-            <span className="rank">#{e.rank}</span>
-            <span className="who">{e.nickname}</span>
-            <span className="tabular">{e.correctCount} <Check size="0.8em" weight="bold" aria-hidden="true" /></span>
-            <span className="pts">{e.score.toLocaleString('en')}</span>
-          </div>
-        ))}
-      </div>
-      <button className="btn" onClick={onBack} autoFocus data-testid="leaderboard-back">BACK</button>
     </main>
   );
 }

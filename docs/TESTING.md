@@ -20,7 +20,7 @@ E2E tests prepare a data folder through the real services with **short timings**
 | Timer starts when options are interactive | unit `machine.test.ts` |
 | Input locking, duplicate input, late callbacks | unit `machine.test.ts`; e2e “rapid repeated taps” |
 | Question / pack validation | unit `rules.test.ts`; integration `content.test.ts`; e2e “invalid content cannot be published” |
-| Leaderboard ranking & shared ranks | unit + integration |
+| No leaderboard: no button, screen, window, rank or competition; old leaderboard settings load cleanly | unit `rules.test.ts`; integration `sessions.test.ts`; e2e `gameplay.spec.ts`, `screens-theme.spec.ts` |
 | Nickname validation (blank, control/bidi chars, grapheme length) | unit; e2e layout (truncation) |
 | Import validation, zip-slip, tampering | integration `backup.test.ts` |
 | Session creation, round persistence, rollback, duplicate-save prevention, completion | integration `sessions.test.ts`, `backup.test.ts` |
@@ -39,7 +39,6 @@ E2E tests prepare a data folder through the real services with **short timings**
 | E2E 12 dashboard opens with no password, and no credential tables remain | e2e `admin.spec.ts` |
 | E2E 13 application interruption (SIGKILL + relaunch) | e2e |
 | E2E 14 duplicate nicknames | e2e; integration |
-| E2E 15 competition leaderboard isolation | integration; e2e (new competition on settings change) |
 | E2E 16 content publication | e2e |
 | E2E 17 confetti settings | e2e (enabled/disabled) |
 | E2E 18 recovery from a failed save | **unit** (machine retry, idempotent) + integration (idempotent submit). Not reproduced in e2e because forcing a real disk-write failure is not portable |
@@ -60,7 +59,6 @@ Not automated, and worth checking by eye on the booth hardware:
 
 - Each theme preset on the actual booth screen, at the booth's brightness, from where players stand.
 - Captions at the smallest supported resolution with the longest lyric lines in your content.
-- The leaderboard display on the real second monitor, read from where the audience will stand.
 - Unplugging and re-plugging the second monitor mid-event, then **Displays → Re-apply now**.
 
 ## Hardware and offline verification (must be done on the booth machine)

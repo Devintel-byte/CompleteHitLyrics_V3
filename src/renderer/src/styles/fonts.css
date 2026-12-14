@@ -1,0 +1,50 @@
+/*
+ * Benton Sans, the one typeface for every window. The files live in /assets/fonts/bentonsans and are
+ * bundled with the app, so nothing is fetched at runtime.
+ *
+ * Only the regular width is loaded, in the six weights the interface uses:
+ *   300 Light · 400 Book · 500 Regular · 600 Medium · 700 Bold · 900 Black
+ * A weight in between (800, say) falls to the nearest heavier face, Black.
+ */
+@font-face {
+  font-family: 'Benton Sans';
+  font-style: normal;
+  font-weight: 300;
+  font-display: block;
+  src: url('../../../../assets/fonts/bentonsans/BentonSans Light/BentonSans Light.otf') format('opentype');
+}
+@font-face {
+  font-family: 'Benton Sans';
+  font-style: normal;
+  font-weight: 400;
+  font-display: block;
+  src: url('../../../../assets/fonts/bentonsans/BentonSans Book/BentonSans Book.otf') format('opentype');
+}
+@font-face {
+  font-family: 'Benton Sans';
+  font-style: normal;
+  font-weight: 500;
+  font-display: block;
+  src: url('../../../../assets/fonts/bentonsans/BentonSans Regular/BentonSans Regular.otf') format('opentype');
+}
+@font-face {
+  font-family: 'Benton Sans';
+  font-style: normal;
+  font-weight: 600;
+  font-display: block;
+  src: url('../../../../assets/fonts/bentonsans/BentonSans Medium/BentonSans Medium.otf') format('opentype');
+}
+@font-face {
+  font-family: 'Benton Sans';
+  font-style: normal;
+  font-weight: 700;
+  font-display: block;
+  src: url('../../../../assets/fonts/bentonsans/BentonSans Bold/BentonSans Bold.otf') format('opentype');
+}
+@font-face {
+  font-family: 'Benton Sans';
+  font-style: normal;
+  font-weight: 900;
+  font-display: block;
+  src: url('../../../../assets/fonts/bentonsans/BentonSans Black/BentonSans Black.otf') format('opentype');
+}

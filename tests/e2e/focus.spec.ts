@@ -12,7 +12,7 @@ test.describe('focus and minimising', () => {
   let dir: string;
   test.afterEach(() => cleanup(dir));
 
-  test('minimising mid-round does not interrupt the game or unrank the session', async () => {
+  test('minimising mid-round does not interrupt the game', async () => {
     dir = await prepareDataDir();
     const { app, page } = await launch(dir);
 

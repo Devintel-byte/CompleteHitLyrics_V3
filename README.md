@@ -1,6 +1,6 @@
 # Complete the Hit
 
-A fully offline touchscreen music-quiz booth for Windows. A player hears a song excerpt, the music stops at a missing lyric, three answers appear, and they have a few seconds to pick the right one. Five rounds of rising difficulty, a speed bonus, confetti, optional on-screen lyric captions and a local leaderboard that can run fullscreen on its own monitor. Operators manage songs, timing markers, answers, packs, settings, branding, sessions, competitions and backups from a built-in dashboard. No internet is needed at runtime.
+A fully offline touchscreen music-quiz booth for Windows. A player hears a song excerpt, the music stops at a missing lyric, three answers appear, and they have a few seconds to pick the right one. Five rounds of rising difficulty, a speed bonus, confetti and optional on-screen lyric captions. Operators manage songs, timing markers, answers, packs, settings, branding, sessions and backups from a built-in dashboard. No internet is needed at runtime.
 
 > **Status:** feature-complete for production review. See [Verification status](#verification-status) for exactly what has and has not been verified.
 
@@ -22,7 +22,7 @@ The app ships with **no content**. On first launch the library is empty and the 
 | Development (hot reload) | `npm run dev` |
 | Type checking (strict) | `npm run typecheck` |
 | Linting | `npm run lint` |
-| Unit tests (scoring, state machine, validation, ranking…) | `npm run test:unit` |
+| Unit tests (scoring, state machine, validation…) | `npm run test:unit` |
 | Integration tests (real SQLite, backup/restore, import) | `npm run test:integration` |
 | End-to-end tests (real Electron app; Linux needs `xvfb-run -a`) | `npm run test:e2e` |
 | Everything | `npm run check` |
@@ -50,7 +50,6 @@ The app ships with **no content**. On first launch the library is empty and the 
 src/
   shared/            Pure, framework-free business rules used by main and renderer
     scoring.ts         Pure scoring function (speed bonus, deadline boundaries)
-    ranking.ts         Leaderboard ranking with shared ranks
     content.ts         Question/pack validation, publish rules
     settings.ts        Settings schema (zod), defaults, bounds
     nickname.ts text.ts timing.ts
@@ -61,18 +60,17 @@ src/
     windows.ts         Locked-down BrowserWindows
     ipc/wrap.ts        IPC registration + error mapping
     db/                SQLite (better-sqlite3), versioned migrations, immutability triggers
-    services/          session, scoring use, content, settings, auth, media, competition,
+    services/          session, scoring use, content, settings, auth, media,
                        backup/import/export, archive (safe zip), logger
   preload/index.ts   Sandboxed preload: exposes only the API for the current page
   renderer/
     player.html admin.html
     src/game/          XState gameplay machine + Web Audio engine (no React)
     src/player/        Player touchscreen UI
-    src/leaderboard/   Read-only fullscreen leaderboard display
     src/admin/         Operator dashboard (Songs, Timeline editor, Packs, Settings, …)
     src/ui/            Confetti (canvas)
     src/styles/        Shared theme tokens + styles (Tailwind for admin)
-scripts/reset-for-production.mjs  Clears demo content and leaderboard history from a booth's data folder
+scripts/reset-for-production.mjs  Clears demo content and session history from a booth's data folder
 tests/ unit/ integration/ e2e/ helpers/
 build/icon.png       App icon (generated, original)
 electron-builder.yml Packaging (NSIS installer for Windows x64)
@@ -103,19 +101,19 @@ project's own tokens; nothing uses stock component styling.
 ## Displays, captions and theming
 
 - **Displays** — assign the game window to any detected monitor, run it full screen or in **kiosk
-  mode**, and optionally put a dedicated leaderboard on a second monitor for the audience. The board
-  refreshes as soon as a player finishes and never takes focus from the booth.
+  mode**.
 - **Minimising is safe** — losing window focus, alt-tabbing or minimising never interrupts a round or
   abandons a session. Only a real loss stops play: the machine sleeping, the screen locking, or audio
   failing. Idle timers pause while the window is off screen.
-- **Packs** — export a published pack as a `.cthpack`, and import one either as a new pack or
-  **merged into a pack you already have**. A merge lands as a new draft, so the live pack keeps
+- **Packs** — make **several packs live** and each game mixes them round by round, keeping the
+  easy-to-hard order and never repeating a song. Export a published pack as a `.cthpack`, and import one either as a new pack or
+  **merged into a pack you already have**. A merge lands as a new draft, so the live packs keep
   running until you publish.
 - **Captions** — a song can carry a `.srt` file; the lyric shows along the bottom while the music
   plays. Cues are clamped at the cut point **in the main process**, so the player window is never sent
   the missing lyric. The missing line can optionally appear on the reveal screen.
 - **Theme & look** — seven presets (Fuze Festival is the default) plus per-colour control, text size, weight and corner roundness,
-  applied to the booth, the leaderboard display and the dashboard. Only eight colours are editable;
+  applied to the booth and the dashboard. Only eight colours are editable;
   dim text, borders and readable button ink are derived so a theme cannot be unreadable.
 
 ## Content and rights

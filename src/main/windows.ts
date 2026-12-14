@@ -14,7 +14,7 @@ export interface WindowOptions {
   openAdminOnStart?: boolean;
 }
 
-export type RendererPage = 'player' | 'admin' | 'leaderboard';
+export type RendererPage = 'player' | 'admin';
 
 const rendererUrl = (page: RendererPage) =>
   process.env['ELECTRON_RENDERER_URL'] ? `${process.env['ELECTRON_RENDERER_URL']}/${page}.html` : null;
@@ -186,33 +186,6 @@ export function placeOnDisplay(win: BrowserWindow, displayId: number | null, ful
     return;
   }
   apply();
-}
-
-/** The dedicated fullscreen leaderboard window for a public-facing screen. */
-export function createLeaderboardWindow(opts: WindowOptions, displayId: number | null): BrowserWindow {
-  const display = resolveDisplay(displayId);
-  const win = new BrowserWindow({
-    x: display.bounds.x,
-    y: display.bounds.y,
-    width: display.bounds.width,
-    height: display.bounds.height,
-    fullscreen: true,
-    autoHideMenuBar: true,
-    backgroundColor: '#0B0614',
-    show: false,
-    title: 'Complete the Hit — Leaderboard',
-    webPreferences: baseWebPreferences('leaderboard', opts.devTools),
-  });
-  win.setMenu(null);
-  lockDown(win.webContents, 'leaderboard');
-  win.once('ready-to-show', () => {
-    win.show();
-    // It is a display, not a control surface: it must never steal focus from the booth.
-    win.setFullScreen(true);
-    win.blur();
-  });
-  load(win, 'leaderboard');
-  return win;
 }
 
 /** Opens a folder for the operator (logs). Only ever called with app-controlled paths. */

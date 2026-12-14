@@ -2,7 +2,7 @@ import { useState } from 'react';
 import { Check } from '@phosphor-icons/react';
 import { formatMs } from '@shared/timing';
 import type { SessionFilter } from '@shared/ipc';
-import { Button, Card, Field, StatusBadge, TextInput, admin, cx, fmtDate, inputCls, useConfirm, useLoad, useRun } from '../ui';
+import { Button, Card, StatusBadge, TextInput, admin, cx, fmtDate, inputCls, useConfirm, useLoad, useRun } from '../ui';
 
 export function OverviewSection({ onLaunch }: { onLaunch(): void }) {
   const o = useLoad(() => admin().overview());
@@ -26,7 +26,7 @@ export function OverviewSection({ onLaunch }: { onLaunch(): void }) {
             </p>
             <p className="mt-2 max-w-[52ch] text-sm leading-relaxed text-ink-dim">
               {d.ready
-                ? `Playing ${d.activePack ? `“${d.activePack.packName}”` : 'the live pack'}. Press Launch game and hand over the screen.`
+                ? `${d.livePacks.length > 1 ? `Mixing songs from ${d.livePacks.length} live packs` : `Playing “${d.livePacks[0]?.packName ?? 'the live pack'}”`}. Press Launch game and hand over the screen.`
                 : 'The booth will show an operator screen instead of letting someone play.'}
             </p>
             {d.notReadyReasons.map((r) => (
@@ -43,8 +43,8 @@ export function OverviewSection({ onLaunch }: { onLaunch(): void }) {
       <div className="grid gap-5 lg:grid-cols-[1.3fr_1fr]">
         <Card title="Tonight">
           <dl className="grid grid-cols-2 gap-x-6 gap-y-5 text-sm">
-            <Stat label="Live pack" testId="live-pack" value={d.activePack ? `${d.activePack.packName} · v${d.activePack.version}` : 'None chosen'} muted={!d.activePack} />
-            <Stat label="Scoreboard" value={d.activeCompetition?.name ?? 'Starts with the next player'} muted={!d.activeCompetition} />
+            <Stat label={d.livePacks.length > 1 ? `Live packs (${d.livePacks.length})` : 'Live pack'} testId="live-pack"
+              value={d.livePacks.length ? d.livePacks.map((p) => `${p.packName} v${p.version}`).join(', ') : 'None chosen'} muted={d.livePacks.length === 0} />
             <Stat label="Games played" testId="completed-count" value={String(d.completedSessions)} />
             <Stat label="Last backup" value={d.lastBackupAt ? fmtDate(d.lastBackupAt) : 'Never'} warn={!d.lastBackupAt} />
           </dl>
@@ -107,16 +107,15 @@ export function SessionsSection() {
         </div>
         <div className="max-h-[65vh] overflow-auto">
           <table className="w-full text-left text-sm">
-            <thead className="sticky top-0 bg-surface text-xs uppercase text-ink-faint"><tr><th className="py-2">Started</th><th>Nickname</th><th>Status</th><th>Score</th><th>Correct</th><th>Competition</th></tr></thead>
+            <thead className="sticky top-0 bg-surface text-xs uppercase text-ink-faint"><tr><th className="py-2">Started</th><th>Nickname</th><th>Status</th><th>Score</th><th>Correct</th></tr></thead>
             <tbody>
               {list.data?.map((s) => (
                 <tr key={s.sessionId} className={cx('cursor-pointer border-t border-line hover:bg-surface-2/60', open === s.sessionId && 'bg-surface-2')} onClick={() => setOpen(s.sessionId)} data-testid="session-row">
                   <td className="py-2 text-ink-dim">{fmtDate(s.startedAt)}</td>
                   <td className="max-w-48 truncate font-bold">{s.nickname}</td>
-                  <td><StatusBadge status={s.status} /> {s.excluded && <span className="text-xs text-bad">excluded</span>}</td>
+                  <td><StatusBadge status={s.status} /></td>
                   <td>{s.finalScore ?? '—'}</td>
                   <td>{s.correctCount ?? '—'}/{s.roundCount}</td>
-                  <td className="max-w-40 truncate text-xs text-ink-faint">{s.competitionName ?? '—'}</td>
                 </tr>
               ))}
             </tbody>
@@ -124,15 +123,13 @@ export function SessionsSection() {
           {list.data?.length === 0 && <p className="py-6 text-center text-ink-faint">No sessions.</p>}
         </div>
       </Card>
-      {open && <SessionDetailCard id={open} onChanged={() => list.reload()} />}
+      {open && <SessionDetailCard id={open} />}
     </div>
   );
 }
 
-function SessionDetailCard({ id, onChanged }: { id: string; onChanged(): void }) {
+function SessionDetailCard({ id }: { id: string }) {
   const d = useLoad(() => admin().sessionsGet({ id }), [id]);
-  const { run } = useRun();
-  const [reason, setReason] = useState('');
   if (!d.data) return <Card title="Session">Loading…</Card>;
   const s = d.data;
   return (
@@ -147,7 +144,7 @@ function SessionDetailCard({ id, onChanged }: { id: string; onChanged(): void })
         <div className="col-span-2"><dt className="text-ink-faint">Session ID</dt><dd className="break-all font-mono text-xs">{s.sessionId}</dd></div>
         {s.interruption != null && <div className="col-span-2"><dt className="text-ink-faint">Interruption</dt><dd className="font-mono text-xs">{JSON.stringify(s.interruption)}</dd></div>}
       </dl>
-      <h3 className="mb-2 font-extrabold">Rounds</h3>
+      <h3 className="mb-2 font-bold">Rounds</h3>
       <ol className="space-y-2 text-sm" data-testid="round-review">
         {s.rounds.map((r) => (
           <li key={r.roundIndex} className="rounded-[0.3rem] border border-line p-2">
@@ -163,67 +160,7 @@ function SessionDetailCard({ id, onChanged }: { id: string; onChanged(): void })
           </li>
         ))}
       </ol>
-      <div className="mt-4 flex flex-wrap items-end gap-2 border-t border-line pt-3">
-        {s.excluded ? (
-          <><p className="text-sm text-bad">Excluded: {s.exclusionReason}</p><Button variant="secondary" onClick={async () => { if (await run(() => admin().sessionsSetExcluded({ sessionId: s.sessionId, excluded: false, reason: '' }), 'Session included in rankings again.')) { void d.reload(); onChanged(); } }}>Include again</Button></>
-        ) : (
-          <><Field label="Exclude from rankings (reason)" className="flex-1"><TextInput value={reason} maxLength={200} onChange={(e) => setReason(e.target.value)} /></Field>
-            <Button variant="danger" onClick={async () => { if (await run(() => admin().sessionsSetExcluded({ sessionId: s.sessionId, excluded: true, reason }), 'Session excluded from rankings.')) { void d.reload(); onChanged(); } }}>Exclude</Button></>
-        )}
-      </div>
     </Card>
-  );
-}
-
-export function CompetitionsSection() {
-  const list = useLoad(() => admin().competitionsList());
-  const [sel, setSel] = useState<string | null>(null);
-  const current = sel ?? list.data?.find((c) => c.status === 'active')?.id ?? list.data?.[0]?.id ?? null;
-  const board = useLoad(() => (current ? admin().competitionsLeaderboard({ id: current }) : Promise.resolve({ ok: true as const, data: { competitionName: null, entries: [] } })), [current]);
-  const [name, setName] = useState('');
-  const { run, busy } = useRun();
-  const { confirm, dialog } = useConfirm();
-  return (
-    <div className="grid gap-4 xl:grid-cols-[1fr_1.2fr]">
-      {dialog}
-      <div className="flex flex-col gap-4">
-        <Card title="Start a new competition">
-          <p className="mb-3 text-sm text-ink-faint">A competition freezes the pack version, scoring and answer time. New sessions join the active competition; older leaderboards are kept. A new competition also starts automatically when those settings change. Each booth machine has its own independent leaderboard.</p>
-          <div className="flex items-end gap-2">
-            <Field label="Name" className="flex-1"><TextInput value={name} maxLength={80} onChange={(e) => setName(e.target.value)} data-testid="competition-name" /></Field>
-            <Button disabled={busy || !name.trim()} data-testid="start-competition" onClick={async () => {
-              if (!(await confirm('Start new competition?', 'The current leaderboard closes (kept for history) and players start from an empty leaderboard.', { confirmLabel: 'Start', requireTyping: 'START' }))) return;
-              const c = await run(() => admin().competitionsStart({ name: name.trim() }), 'New competition started.');
-              if (c) { setName(''); setSel(c.id); void list.reload(); }
-            }}>Start</Button>
-          </div>
-        </Card>
-        <Card title="Competitions">
-          <ul className="space-y-2">
-            {list.data?.map((c) => (
-              <li key={c.id}>
-                <button className={cx('w-full rounded-[0.3rem] border p-3 text-left', current === c.id ? 'border-brand bg-surface-2' : 'border-line')} onClick={() => setSel(c.id)} data-testid="competition-row">
-                  <div className="flex items-center justify-between"><b>{c.name}</b><StatusBadge status={c.status} /></div>
-                  <p className="text-xs text-ink-faint">{fmtDate(c.startedAt)} – {c.closedAt ? fmtDate(c.closedAt) : 'now'} · {c.sessionCount} sessions · {String(c.config['answerMs'] ?? '?')}ms · {String(c.config['correctPoints'] ?? '?')}+{String(c.config['maxSpeedBonus'] ?? '?')}</p>
-                </button>
-              </li>
-            ))}
-          </ul>
-        </Card>
-      </div>
-      <Card title={`Leaderboard${board.data?.competitionName ? ` — ${board.data.competitionName}` : ''}`}>
-        <p className="mb-2 text-xs text-ink-faint">Ranking: score, then correct answers, then lower total answer time (timeouts count as full time). Exact ties share a rank. Only completed, non-excluded sessions appear.</p>
-        <table className="w-full text-left text-sm" data-testid="admin-leaderboard">
-          <thead className="text-xs uppercase text-ink-faint"><tr><th className="py-2">Rank</th><th>Nickname</th><th>Score</th><th>Correct</th><th>Total time</th></tr></thead>
-          <tbody>
-            {board.data?.entries.map((e) => (
-              <tr key={e.sessionId} className="border-t border-line"><td className="py-1.5 font-black text-brand">#{e.rank}</td><td className="max-w-56 truncate">{e.nickname}</td><td>{e.score}</td><td>{e.correctCount}</td><td>{formatMs(e.totalAnswerMs)}</td></tr>
-            ))}
-          </tbody>
-        </table>
-        {board.data?.entries.length === 0 && <p className="py-4 text-center text-ink-faint">No ranked sessions yet.</p>}
-      </Card>
-    </div>
   );
 }
 
@@ -239,7 +176,7 @@ export function MaintenanceSection() {
         <div className="flex flex-wrap gap-2">
           <Button disabled={busy} onClick={() => run(() => admin().backupCreate(), (r) => (r.ok ? `${r.message}\n${r.path}` : r.message))} data-testid="backup-create">Create backup…</Button>
           <Button variant="danger" disabled={busy} data-testid="backup-restore" onClick={async () => {
-            if (!(await confirm('Restore from backup?', 'All current content, settings, sessions and leaderboards are replaced by the backup. A safety backup of the current data is taken first. Only possible while no player session is running.', { confirmLabel: 'Choose backup…', requireTyping: 'RESTORE' }))) return;
+            if (!(await confirm('Restore from backup?', 'All current content, settings and sessions are replaced by the backup. A safety backup of the current data is taken first. Only possible while no player session is running.', { confirmLabel: 'Choose backup…', requireTyping: 'RESTORE' }))) return;
             await run(() => admin().backupRestore({ confirm: true }), (r) => (r.ok ? `${r.message}\nSafety backup: ${r.path}` : r.message));
           }}>Restore backup…</Button>
         </div>

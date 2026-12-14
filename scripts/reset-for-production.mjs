@@ -9,7 +9,7 @@
  *   node scripts/reset-for-production.mjs --all --dry-run
  *
  * Targets (choose at least one):
- *   --history   Every session, recorded round and competition, i.e. the whole leaderboard.
+ *   --history   Every session and recorded round (and any competition rows left by older versions).
  *   --demo      Songs tagged "demo" and any pack that uses them.
  *   --content   ALL songs and packs, whether tagged or not.
  *   --all       Shorthand for --history --content.
@@ -138,13 +138,16 @@ db.transaction(() => {
     db.prepare(`DELETE FROM songs WHERE id IN (${ph})`).run(...songIds);
   }
 
-  // A pack version that no longer exists cannot stay the live one.
+  // Pack versions that no longer exist cannot stay live. The value is a list of ids (older
+  // versions stored a single id).
   const active = one("SELECT value_json AS v FROM app_settings WHERE key = 'active_pack_version_id'");
   if (active) {
-    const id = String(active.v).replace(/^"|"$/g, '');
-    if (!one('SELECT 1 AS x FROM pack_versions WHERE id = ?', id)) {
-      db.exec("DELETE FROM app_settings WHERE key = 'active_pack_version_id'");
-      console.log('Cleared the live pack setting: the pack it pointed at was removed.');
+    let ids = [];
+    try { const v = JSON.parse(active.v); ids = Array.isArray(v) ? v : [v]; } catch { ids = []; }
+    const kept = ids.filter((id) => typeof id === 'string' && one('SELECT 1 AS x FROM pack_versions WHERE id = ?', id));
+    if (kept.length !== ids.length) {
+      db.prepare("UPDATE app_settings SET value_json = ? WHERE key = 'active_pack_version_id'").run(JSON.stringify(kept));
+      console.log(`Took ${ids.length - kept.length} removed pack(s) off live.`);
     }
   }
   db.exec("DELETE FROM app_settings WHERE key = 'sample_seeded'");

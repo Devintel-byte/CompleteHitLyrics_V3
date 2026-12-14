@@ -8,7 +8,7 @@ A `.cthbackup` file is a ZIP with:
 - `database.sqlite`: a consistent snapshot made with SQLite's online backup API (safe while the app is running), integrity-checked before packaging
 - `media/audio/*`, `media/images/*`: all managed media
 
-Content, settings, sessions, leaderboards, competitions and the audit log are all in the database.
+Content, settings, sessions and the audit log are all in the database.
 
 ## Create a backup
 

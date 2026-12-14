@@ -4,7 +4,6 @@ import { RotatingLogger, type Logger } from './logger';
 import { SettingsService } from './settings-service';
 import { MediaService } from './media-service';
 import { ContentService } from './content-service';
-import { CompetitionService } from './competition-service';
 import { SessionService } from './session-service';
 import { BackupService } from './backup-service';
 
@@ -13,7 +12,6 @@ export interface Services {
   settings: SettingsService;
   media: MediaService;
   content: ContentService;
-  competitions: CompetitionService;
   sessions: SessionService;
   backup: BackupService;
   openDb(): void;
@@ -41,11 +39,10 @@ export function createServices(opts: CreateOptions): Services {
   const settings = new SettingsService(ctx);
   const media = new MediaService(ctx);
   const content = new ContentService(ctx, media, settings);
-  const competitions = new CompetitionService(ctx, content);
-  const sessions = new SessionService(ctx, settings, content, competitions);
+  const sessions = new SessionService(ctx, settings, content);
   const backup = new BackupService(ctx, media, content, opts.appVersion);
   return {
-    ctx, settings, media, content, competitions, sessions, backup,
+    ctx, settings, media, content, sessions, backup,
     openDb: () => { ctx.db = open(); },
     closeDb: () => { try { ctx.db.close(); } catch { /* already closed */ } },
   };

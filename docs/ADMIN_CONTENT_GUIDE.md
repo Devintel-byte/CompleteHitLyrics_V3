@@ -26,7 +26,15 @@ Publishing is refused when: audio is missing or unreadable; markers are not `0 �
 1. **Packs → Create** with a name. It starts with one slot per "Songs per session" (default 5) in the order Easy, Easy, Medium, Hard, Hardest, with the default warm-up messages.
 2. For each slot pick a published song version, adjust warm-up text (max 32 characters), difficulty, and whether title/artist show at the reveal. Reorder with the arrows. **Save draft**.
 3. Validation must be clean: correct number of rounds, every slot filled with a published, valid version, no song used twice. A song whose difficulty differs from the slot gives a warning only.
-4. **Publish**, then **Make live**. Making a different pack live starts a new competition leaderboard automatically.
+4. **Publish**, then **Make live**.
+
+**Several packs can be live at once.** Each player's game is then mixed round by round: round 1
+comes from round 1 of a randomly chosen live pack, round 2 from round 2 of another random pick, and
+so on. The packs' easy-to-hard order is kept, and a song is never played twice in one game when
+another live pack offers a different one. Every live pack needs the same number of rounds as
+**Songs per session**; if any live pack is broken, the booth stops taking players and says which one.
+Making a newer version of a pack live replaces its older version. **Take off live** removes a pack
+from the mix; games already running are not affected.
 
 When you publish a new version of a song, existing packs still use the old version until you create a new pack draft and select the new version.
 
@@ -77,7 +85,7 @@ Deleting is deliberately restricted so that history is never rewritten. A song *
 - Packs are archived rather than deleted, so a pack a player has played can always be traced.
 - **Backup & maintenance → Media cleanup → Scan** lists audio/images that nothing references (no version of any status and no branding); only those can be deleted. Run it after deleting songs to reclaim the audio files.
 
-To clear an entire booth before it goes into production — demo content, and every session and leaderboard entry — see "Re-using a machine" in [DEPLOYMENT.md](DEPLOYMENT.md).
+To clear an entire booth before it goes into production — demo content and every session — see "Re-using a machine" in [DEPLOYMENT.md](DEPLOYMENT.md).
 
 ## Branding and copy
 

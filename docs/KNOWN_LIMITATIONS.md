@@ -9,7 +9,7 @@
 
 ## By design / out of initial scope
 
-- **One booth = one database and one leaderboard.** There is no shared or live leaderboard across machines.
+- **One booth = one database.** Sessions are not shared across machines. There is no leaderboard.
 - **Windows x64 only** for production. macOS/Linux builds are not supported (the code is portable; no package has been tested there).
 - No elimination, lives, negative points or streak multipliers.
 - Curated song order only (no randomised packs). Answer *order* can be shuffled per session.
@@ -29,7 +29,6 @@
 
 - Display ids come from Windows and are not stable across reboots or re-plugging. A window whose saved
   display is missing falls back to the primary display; check **Displays** after changing monitors.
-- The leaderboard display is a second fullscreen window on the same machine, not a network display.
   There is no way to drive a screen on another PC.
 - Captions are clamped at the cut point, so a lyric line that straddles the cut is split: players hear
   and read the first part, and the remainder appears on the reveal screen.

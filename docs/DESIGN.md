@@ -7,7 +7,7 @@ anything, so the three windows keep speaking with one voice.
 
 An offline touchscreen quiz booth that travels to live events. A player hears a few seconds of a
 song, **the music cuts** at a missing lyric, three answers appear, and they have seconds to choose.
-A crowd watches a leaderboard on a screen beside the booth. One operator runs the whole thing from a
+A crowd gathers around the booth. One operator runs the whole thing from a
 dashboard on the same machine.
 
 This edition is branded for **Fuze Festival** (the event), sponsored by **Stanbic IBTC Pension
@@ -31,7 +31,7 @@ button, and almost nothing else.
 vertical, and the stage artwork repeats that slant in its light bands. That slant is the one device
 the interface spends its boldness on:
 
-- Buttons, answer cards, HUD chips, leaderboard rows and the leader slab lean at `--lean` (−12°), a
+- Buttons, answer cards and HUD chips lean at `--lean` (−12°), a
   gentler share of the logo's angle, because they carry text.
 - Thin marks lean at the logo's full `--lean-hard` (−27°): the round ticks, the equaliser bars and
   the cut marker.
@@ -46,7 +46,7 @@ sky-blue marker, on the attract poster and the listening screen.
 | Scene | When | Background | Logos |
 |---|---|---|---|
 | **Photo** | A player's run, from loading the first song to the final save | The festival stage artwork at full strength | Already in the artwork: Fuze top-left, Stanbic bottom-right. Layouts keep both corners clear; nothing is added |
-| **Field** | Attract, name entry, instructions, results, leaderboard, operator and error screens, and the leaderboard display | A navy gradient warming to Fuze blue bottom-right, crossed by three leaning light bands drawn from the artwork | Placed explicitly in the same corners: the Fuze mark top-left (the attract poster uses it as its hero instead) and a "Sponsored by" Stanbic lockup bottom-right |
+| **Field** | Attract, name entry, instructions, results, operator and error screens | A navy gradient warming to Fuze blue bottom-right, crossed by three leaning light bands drawn from the artwork | Placed explicitly in the same corners: the Fuze mark top-left (the attract poster uses it as its hero instead) and a "Sponsored by" Stanbic lockup bottom-right |
 
 In the photo scene the HUD sits top-right, level with the Fuze mark. Answers start below 23vh, where
 the mark ends, the timer sits mid-right above the sponsor lockup, and on the reveal the missing
@@ -81,21 +81,31 @@ produce unreadable text. The older presets (Backstage, Afterparty…) remain ava
 
 | Role | Face | Setting |
 |---|---|---|
-| Display | **Archivo Variable**, italic | `wdth` 112–125, `wght` 850–900, uppercase |
-| Text and UI | **Schibsted Grotesk Variable** | `wght` 400–700 |
+| Headlines, scores, the big call to action | **Benton Sans Black** (900) | Capitals, a touch of letter-spacing |
+| Buttons, chips, answer numbers | **Benton Sans Bold** (700) | Buttons and small labels in spaced capitals |
+| Answers, the name field, keys | **Benton Sans Medium** (600) | Sentence case |
+| Body, subtitles, captions | **Benton Sans Book / Regular** (400–500) | Sentence case, comfortable line height |
 
-Archivo is set **wide, heavy and italic**: the same posture as the FESTIVAL lettering under the
-wordmark, and a scoreboard silhouette that reads across a room. Body text stays upright so answers
-are quick to read.
+One family everywhere, loaded from `assets/fonts/bentonsans` by `src/renderer/src/styles/fonts.css`.
+Hierarchy comes from size and weight, never a second face. Only the six weights above are loaded, and
+`font-synthesis: none` stops the browser faking bold or italic. The lean lives in the shapes (buttons,
+cards, ticks), not the type, so the letters stay upright and easy to read at a glance.
 
-Figures are tabular anywhere numbers are compared: scores, ranks, timers, table columns.
+The supplied files cover Western European Latin. Characters outside it, such as ₦ or Yoruba
+dot-under letters (ẹ ọ ṣ), fall back to Segoe UI.
+
+On the answer and reveal screens every size is capped by the screen height as well as the type unit,
+so the prompt, the three answers and the song title always fit below the Fuze mark. A long song title
+ends in an ellipsis instead of pushing off the screen.
+
+Figures are tabular anywhere numbers are compared: scores, timers, table columns.
 
 ## Structure
 
 - **Leaning surfaces, flat fills.** No offset shadows, no frosted glass. Translucent navy behind
   chips and captions keeps them legible on the artwork.
-- **One glow.** The single call to action on a screen (PLAY, LET'S GO, NEXT PLAYER) and the
-  leaderboard's leader carry a soft blue glow, like a stage light. Nothing else does.
+- **One glow.** The single call to action on a screen (PLAY, LET'S GO, NEXT PLAYER) carries a
+  soft blue glow, like a stage light. Nothing else does.
 - **Pressing** scales a control down slightly and darkens its fill.
 - **Alignment.** The dashboard is left-aligned throughout. The booth is centred, because it is a
   stage, except the answer screens, which read left to right with the timer beside them.

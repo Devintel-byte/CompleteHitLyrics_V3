@@ -7,10 +7,9 @@ import type { SongCaptions } from './srt';
 import type { RoundOutcome } from './scoring';
 import type { Settings } from './settings';
 import type { Difficulty, QuestionDraft, PackRoundDraft, ValidationIssue } from './content';
-import type { RankedEntry } from './ranking';
 import { QuestionDraftSchema, PackRoundDraftSchema } from './content';
 import { SettingsSchema } from './settings';
-export { PlayerChannels, PlayerEvents, AdminChannels, LeaderboardChannels, LeaderboardEvents } from './channels';
+export { PlayerChannels, PlayerEvents, AdminChannels } from './channels';
 
 export type IpcResult<T> = { ok: true; data: T } | { ok: false; error: { code: string; message: string } };
 
@@ -27,19 +26,6 @@ export interface DisplayInfo {
   scaleFactor: number;
   primary: boolean;
   internal: boolean;
-}
-
-/** What the dedicated leaderboard display needs to render itself. */
-export interface BoardBoot {
-  settings: Settings;
-  branding: PublicBranding;
-  competitionName: string | null;
-}
-
-export interface BoardApi {
-  boot(): Promise<IpcResult<BoardBoot>>;
-  board(): Promise<IpcResult<LeaderboardView>>;
-  onChanged(cb: () => void): () => void;
 }
 
 export interface PendingRecovery {
@@ -88,7 +74,6 @@ export interface SessionPlan {
   settings: Settings;
   rounds: PlanRound[];
   maxScore: number;
-  ranked: boolean;
 }
 
 export interface AnswerResult {
@@ -112,15 +97,10 @@ export interface SessionSummary {
   maxScore: number;
   performanceTitle: string | null;
   status: SessionStatus;
-  rank: number | null;
 }
 
 export type SessionStatus = 'active' | 'completed' | 'abandoned' | 'interrupted';
 
-export interface LeaderboardView {
-  competitionName: string | null;
-  entries: RankedEntry[];
-}
 
 
 
@@ -156,7 +136,6 @@ export interface PlayerApi {
   interruptRound(p: z.infer<typeof PlayerSchemas.interruptRound>): Promise<IpcResult<{ recorded: boolean }>>;
   completeSession(p: z.infer<typeof PlayerSchemas.completeSession>): Promise<IpcResult<SessionSummary>>;
   abandonSession(p: z.infer<typeof PlayerSchemas.abandonSession>): Promise<IpcResult<{ done: true }>>;
-  leaderboard(): Promise<IpcResult<LeaderboardView>>;
   reportState(p: z.infer<typeof PlayerSchemas.reportState>): Promise<IpcResult<null>>;
   requestAdmin(): Promise<IpcResult<null>>;
   operatorResolve(p: z.infer<typeof PlayerSchemas.operatorResolve>): Promise<IpcResult<null>>;
@@ -238,14 +217,14 @@ export interface PackListItem {
 
 export interface OverviewDto {
   appVersion: string;
-  activePack: { packName: string; packVersionId: string; version: number } | null;
+  /** Every live pack. Each session mixes its rounds from all of them. */
+  livePacks: { packName: string; packVersionId: string; version: number }[];
   ready: boolean;
   notReadyReasons: string[];
   missingMedia: { assetId: string; originalName: string }[];
   invalidContent: { label: string; issues: string[] }[];
   completedSessions: number;
   lastBackupAt: string | null;
-  activeCompetition: { id: string; name: string } | null;
   dataPath: string;
   logsPath: string;
 }
@@ -259,15 +238,12 @@ export interface SessionListItem {
   finalScore: number | null;
   correctCount: number | null;
   roundCount: number;
-  competitionName: string | null;
-  excluded: boolean;
 }
 
 export interface SessionDetail extends SessionListItem {
   settings: Settings;
   packVersionId: string;
   interruption: unknown;
-  exclusionReason: string | null;
   totalAnswerMs: number | null;
   rounds: {
     roundIndex: number;
@@ -281,16 +257,6 @@ export interface SessionDetail extends SessionListItem {
     speedBonus: number | null;
     roundScore: number | null;
   }[];
-}
-
-export interface CompetitionDto {
-  id: string;
-  name: string;
-  status: 'active' | 'closed';
-  startedAt: string;
-  closedAt: string | null;
-  config: Record<string, unknown>;
-  sessionCount: number;
 }
 
 export interface OperationReport {
@@ -318,8 +284,6 @@ export const AdminSchemas = {
   savePackDraft: z.object({ packVersionId: uuid, rounds: z.array(PackRoundDraftSchema).max(10) }),
   settings: z.object({ settings: SettingsSchema }),
   sessionFilter: SessionFilterSchema,
-  exclude: z.object({ sessionId: uuid, excluded: z.boolean(), reason: z.string().max(200) }),
-  startCompetition: z.object({ name: z.string().trim().min(1).max(80) }),
   confirm: z.object({ confirm: z.literal(true) }),
   /** null merges nothing: the package arrives as its own new pack. */
   importPack: z.object({ mergeIntoPackId: uuid.nullable() }),
@@ -356,25 +320,22 @@ export interface AdminApi {
   packsNewDraft(p: { id: string }): Promise<IpcResult<PackVersionDto>>;
   packsPublish(p: { id: string }): Promise<IpcResult<PackVersionDto>>;
   packsActivate(p: { id: string }): Promise<IpcResult<null>>;
+  packsDeactivate(p: { id: string }): Promise<IpcResult<null>>;
   packsArchive(p: { id: string }): Promise<IpcResult<null>>;
   publishedQuestions(): Promise<IpcResult<{ id: string; songId: string; label: string; difficulty: Difficulty; version: number }[]>>;
   settingsGet(): Promise<IpcResult<Settings>>;
-  settingsUpdate(p: { settings: Settings }): Promise<IpcResult<{ settings: Settings; competitionRolled: boolean }>>;
+  settingsUpdate(p: { settings: Settings }): Promise<IpcResult<{ settings: Settings }>>;
   settingsReset(p: { confirm: true }): Promise<IpcResult<Settings>>;
   sessionsList(p: SessionFilter): Promise<IpcResult<SessionListItem[]>>;
   sessionsGet(p: { id: string }): Promise<IpcResult<SessionDetail>>;
   sessionsExportCsv(p: SessionFilter): Promise<IpcResult<OperationReport>>;
-  sessionsSetExcluded(p: { sessionId: string; excluded: boolean; reason: string }): Promise<IpcResult<null>>;
-  competitionsList(): Promise<IpcResult<CompetitionDto[]>>;
-  competitionsStart(p: { name: string }): Promise<IpcResult<CompetitionDto>>;
-  competitionsLeaderboard(p: { id: string }): Promise<IpcResult<LeaderboardView>>;
   backupCreate(): Promise<IpcResult<OperationReport>>;
   backupRestore(p: { confirm: true }): Promise<IpcResult<OperationReport>>;
   contentExport(p: { packVersionId: string }): Promise<IpcResult<OperationReport>>;
   contentImport(p: { mergeIntoPackId: string | null }): Promise<IpcResult<OperationReport>>;
   displaysList(): Promise<IpcResult<DisplayInfo[]>>;
-  /** Re-applies the saved screen assignment: moves the game window and opens or closes the board. */
-  screensApply(): Promise<IpcResult<{ gameDisplay: string; leaderboardDisplay: string | null }>>;
+  /** Re-applies the saved screen assignment: moves the game window to its display. */
+  screensApply(): Promise<IpcResult<{ gameDisplay: string }>>;
   launchGame(): Promise<IpcResult<null>>;
   quitApp(p: { confirm: true }): Promise<IpcResult<null>>;
   openLogs(): Promise<IpcResult<null>>;

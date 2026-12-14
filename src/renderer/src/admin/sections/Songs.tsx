@@ -114,7 +114,7 @@ function SongEditor({ songId, onClose, onOpen }: { songId: string | null; onClos
       {dialog}
       <div className="flex flex-wrap items-center gap-3">
         <Button variant="secondary" onClick={async () => { if (!dirty || (await confirm('Discard changes?', 'You have unsaved changes.', { confirmLabel: 'Discard' }))) onClose(); }}><ArrowLeft size={16} aria-hidden="true" /> Library</Button>
-        <h2 className="text-xl font-extrabold">{songId ? song.data?.internalTitle : 'New song'}</h2>
+        <h2 className="text-xl font-bold">{songId ? song.data?.internalTitle : 'New song'}</h2>
         {version && <StatusBadge status={version.status} />}
         {version && <span className="text-sm text-ink-faint">v{version.version}</span>}
         <div className="ml-auto flex flex-wrap gap-2">
@@ -174,7 +174,7 @@ function SongEditor({ songId, onClose, onOpen }: { songId: string | null; onClos
                     <input type="radio" name="correct" className="h-5 w-5 accent-[var(--correct)]" checked={draft.correctIndex === i} onChange={() => update({ correctIndex: i })} data-testid={`correct-${i}`} />
                     Answer {'ABC'[i]}
                   </label>
-                  {draft.correctIndex === i && <span className="rounded-full bg-good px-2 py-0.5 text-xs font-black text-brand-ink" data-testid="correct-tag">CORRECT</span>}
+                  {draft.correctIndex === i && <span className="rounded-full bg-good px-2 py-0.5 text-xs font-bold text-brand-ink" data-testid="correct-tag">CORRECT</span>}
                 </div>
                 <TextInput className="w-full" value={draft.answers[i]} maxLength={80} data-testid={`answer-input-${i}`}
                   onChange={(e) => { const a = [...draft.answers] as QuestionDraft['answers']; a[i] = e.target.value; update({ answers: a }); }} />
@@ -209,7 +209,7 @@ function SongEditor({ songId, onClose, onOpen }: { songId: string | null; onClos
             <Field label="Approval notes"><textarea className={inputCls} rows={3} maxLength={2000} value={draft.approvalNotes} onChange={(e) => update({ approvalNotes: e.target.value })} /></Field>
             <Field label="Rights review notes" hint="Record who approved use of this audio and lyric excerpt. Importing a file does not grant usage rights."><textarea className={inputCls} rows={3} maxLength={2000} value={draft.rightsNotes} onChange={(e) => update({ rightsNotes: e.target.value })} /></Field>
           </fieldset>
-          <h3 className="mb-2 mt-4 text-sm font-extrabold uppercase text-ink-faint">Publish check</h3>
+          <h3 className="mb-2 mt-4 text-sm font-bold uppercase text-ink-faint">Publish check</h3>
           <IssueList issues={issues} testId="song-issues" />
           {version?.publishedAt && <p className="mt-3 text-xs text-ink-faint">Published {fmtDate(version.publishedAt)}</p>}
         </Card>
@@ -225,7 +225,7 @@ function AnswerPreview({ answers }: { answers: readonly string[] }) {
       <p className="mb-2 text-xs font-bold uppercase text-ink-faint">Player preview (smallest supported screen)</p>
       <div className="flex w-[420px] max-w-full flex-col gap-2">
         {answers.map((a, i) => (
-          <div key={i} className="grid grid-cols-[28px_1fr] items-center gap-2 rounded-md border-2 border-black bg-[#fff8ec] px-2 py-1.5 text-[15px] font-black leading-tight text-[#0b0614]">
+          <div key={i} className="grid grid-cols-[28px_1fr] items-center gap-2 rounded-md border-2 border-black bg-[#fff8ec] px-2 py-1.5 text-[15px] font-bold leading-tight text-[#0b0614]">
             <span className="grid h-6 w-6 place-items-center rounded bg-black text-brand">{i + 1}</span>
             <span className="line-clamp-2 break-words">{a || '—'}</span>
           </div>

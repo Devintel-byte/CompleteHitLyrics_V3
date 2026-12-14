@@ -117,7 +117,7 @@ export function CaptionsPanel({ draft, editable, durationMs, onChange }: {
 function CueList({ title, note, cues, tone }: { title: string; note: string; cues: { startMs: number; endMs: number; text: string }[]; tone: 'good' | 'hot' }) {
   return (
     <div className={`rounded-[0.3rem] border p-3 ${tone === 'good' ? 'border-good' : 'border-hot'}`}>
-      <h4 className={`text-xs font-black uppercase tracking-wide ${tone === 'good' ? 'text-good' : 'text-hot'}`}>{title}</h4>
+      <h4 className={`text-xs font-bold uppercase tracking-wide ${tone === 'good' ? 'text-good' : 'text-hot'}`}>{title}</h4>
       <p className="mb-2 text-xs text-ink-faint">{note}</p>
       {cues.length === 0 ? (
         <p className="text-xs text-ink-faint">— nothing in this window —</p>

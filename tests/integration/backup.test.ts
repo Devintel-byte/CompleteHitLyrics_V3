@@ -119,7 +119,7 @@ describe('full backup and restore', () => {
 describe('content packages', () => {
   it('exports a published pack and imports it into a fresh booth as new songs + draft pack', async () => {
     const src = track(await seededEnv());
-    const active = src.s.settings.activePackVersionId()!;
+    const active = src.s.settings.livePackVersionIds()[0]!;
     const file = join(src.root, 'pack.cthpack');
     await src.s.backup.exportContent(active, file);
 

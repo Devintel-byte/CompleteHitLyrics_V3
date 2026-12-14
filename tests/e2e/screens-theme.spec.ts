@@ -57,60 +57,27 @@ test.describe('theme', () => {
   });
 });
 
-test.describe('leaderboard display', () => {
+test.describe('displays', () => {
   let dir: string;
   test.afterEach(() => cleanup(dir));
 
-  test('opens as its own fullscreen window, shows scores and closes again', async () => {
+  test('only the game window is managed: no leaderboard screen, page or window', async () => {
     dir = await prepareDataDir({ settings: FAST });
     const { app, page } = await launch(dir);
-    await playSession(page, 'Boardy', 'ccccc');
+    await playSession(page, 'Solo', 'ccccc');
     await page.getByTestId('next-player').click();
 
     const admin = await openAdmin(app, page);
+    await expect(admin.getByTestId('nav-competitions')).toHaveCount(0);
     await admin.getByTestId('nav-screens').click();
     await admin.getByTestId('display-list').waitFor();
-    // At least the primary display is always reported.
     expect(await admin.getByTestId('display-card').count()).toBeGreaterThanOrEqual(1);
+    await expect(admin.getByTestId('board-enabled')).toHaveCount(0);
 
-    const appearing = app.waitForEvent('window');
-    await admin.getByTestId('board-enabled').click();
-    await admin.getByTestId('save-screens').click();
-    const board = await appearing;
-    await board.getByTestId('board-stage').waitFor({ timeout: 15000 });
-
-    await expect(board.getByTestId('board-entry')).toHaveCount(1);
-    await expect(board.getByTestId('board-entry').first()).toContainText('Boardy');
-
-    // It is a display only: no buttons, and it must not be showing the game.
-    await expect(board.locator('button')).toHaveCount(0);
-
-    // Turning it off closes the window.
-    const closed = board.waitForEvent('close');
-    await admin.getByTestId('board-enabled').click();
-    await admin.getByTestId('save-screens').click();
-    await closed;
-    await app.close();
-  });
-
-  test('a second score refreshes the board without the operator touching anything', async () => {
-    dir = await prepareDataDir({ settings: FAST });
-    const { app, page } = await launch(dir);
-    const admin = await openAdmin(app, page);
-    await admin.getByTestId('nav-screens').click();
-    const appearing = app.waitForEvent('window');
-    await admin.getByTestId('board-enabled').click();
-    await admin.getByTestId('save-screens').click();
-    const board = await appearing;
-    await board.getByTestId('board-stage').waitFor({ timeout: 15000 });
-    await expect(board.getByTestId('board-entry')).toHaveCount(0);
-
-    // Close the dashboard so the booth is usable, then play a round.
-    await Promise.all([admin.waitForEvent('close'), admin.getByTestId('nav-launch').click({ noWaitAfter: true }).catch(() => undefined)]);
-    await playSession(page, 'Fresh', 'ccccc');
-
-    await expect(board.getByTestId('board-entry')).toHaveCount(1, { timeout: 15000 });
-    await expect(board.getByTestId('board-entry').first()).toContainText('Fresh');
+    // Re-applying the layout places the game and opens nothing else.
+    await admin.getByTestId('apply-screens').click();
+    await expect(admin.getByTestId('notice-ok')).toContainText('Game on');
+    expect(app.windows()).toHaveLength(2); // the game and this dashboard
     await app.close();
   });
 });

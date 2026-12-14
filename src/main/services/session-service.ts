@@ -1,6 +1,6 @@
 import { randomInt } from 'node:crypto';
 import { validateNickname, NICKNAME_ERRORS } from '@shared/nickname';
-import { computeRoundScore, maximumScore, rankingTimeMs, type RoundOutcome } from '@shared/scoring';
+import { computeRoundScore, maximumScore, answerTimeMs, type RoundOutcome } from '@shared/scoring';
 import { performanceTitle, SettingsSchema, type Settings } from '@shared/settings';
 import { toCsv } from '@shared/text';
 import type { AnswerResult, PendingRecovery, PlanRound, SessionDetail, SessionFilter, SessionListItem, SessionPlan, SessionStatus, SessionSummary } from '@shared/ipc';
@@ -8,13 +8,14 @@ import { buildSongCaptions, parseSrt, type SongCaptions } from '@shared/srt';
 import { SessionFilterSchema } from '@shared/ipc';
 import { AppError, audit, json, newId, type Ctx } from './core';
 import type { ContentService } from './content-service';
-import type { CompetitionService } from './competition-service';
 import { MediaService } from './media-service';
 import type { SettingsService } from './settings-service';
 
 /** What is frozen into the session at creation: exact versions, visible order, correct ids. */
 interface StoredPlanRound {
   roundIndex: number;
+  /** The live pack this round was drawn from. Absent on sessions recorded before packs were mixed. */
+  packVersionId?: string;
   questionVersionId: string;
   optionOrder: string[];
   correctOptionId: string;
@@ -23,15 +24,21 @@ interface StoredPlanRound {
   revealMetadata: 'hide' | 'show';
 }
 
+/*
+ * The sessions table also has `competition_id`, `excluded` and `exclusion_reason` columns from when
+ * the app had leaderboards. They are left in place so existing data and older backups still load,
+ * but nothing reads or writes them any more (new sessions store NULL / 0).
+ */
 interface SessionRow {
-  id: string; nickname: string; status: SessionStatus; competition_id: string | null; pack_version_id: string; settings_json: string; plan_json: string;
+  id: string; nickname: string; status: SessionStatus; pack_version_id: string; settings_json: string; plan_json: string;
   round_count: number; started_at: string; finished_at: string | null; final_score: number | null; correct_count: number | null; total_answer_ms: number | null;
-  excluded: number; exclusion_reason: string | null; interruption_json: string | null; recovery_pending: number;
+  interruption_json: string | null; recovery_pending: number;
 }
 interface RoundRow {
   session_id: string; round_index: number; question_version_id: string; option_order_json: string; selected_option_id: string | null; outcome: RoundOutcome;
   response_ms: number | null; base_points: number; speed_bonus: number; round_score: number; recorded_at: string;
 }
+/** As stored. 'continue_unranked' is the persisted name for "carry on after an interruption"; kept so old records still read. */
 interface Interruption { reason: string; roundIndex: number | null; at: string; decision?: 'continue_unranked' | 'end_session' | 'keep_interrupted' | 'mark_abandoned' }
 
 function shuffle<T>(items: T[]): T[] {
@@ -48,7 +55,6 @@ export class SessionService {
     private readonly ctx: Ctx,
     private readonly settings: SettingsService,
     private readonly content: ContentService,
-    private readonly competitions: CompetitionService,
   ) {}
 
   private row(id: string): SessionRow {
@@ -71,39 +77,63 @@ export class SessionService {
     const nick = validateNickname(rawNickname, settings.gameplay.nicknameMaxLength);
     if (!nick.ok) throw new AppError('NICKNAME', NICKNAME_ERRORS[nick.reason]);
     const ready = this.content.readiness();
-    if (!ready.ready || !ready.activePackVersionId) throw new AppError('NOT_READY', 'The game is not ready. An operator is needed.', ready.reasons);
-    const packVersionId = ready.activePackVersionId;
-    const slots = this.content.packRounds(packVersionId);
+    if (!ready.ready || ready.livePackVersionIds.length === 0) throw new AppError('NOT_READY', 'The game is not ready. An operator is needed.', ready.reasons);
     const id = newId();
     const now = this.ctx.clock.nowIso();
 
-    const plan: StoredPlanRound[] = slots.map((slot, i) => {
+    const plan: StoredPlanRound[] = this.drawRounds(ready.livePackVersionIds).map(({ packVersionId: pvId, slot }, i) => {
       const qvId = slot.question_version_id!;
       const qv = this.ctx.db.prepare('SELECT correct_option_id FROM question_versions WHERE id = ?').get(qvId) as { correct_option_id: string };
       const opts = this.content.options(qvId).map((o) => o.id);
       return {
-        roundIndex: i, questionVersionId: qvId, optionOrder: settings.gameplay.shuffleOptions ? shuffle(opts) : opts,
+        roundIndex: i, packVersionId: pvId, questionVersionId: qvId, optionOrder: settings.gameplay.shuffleOptions ? shuffle(opts) : opts,
         correctOptionId: qv.correct_option_id, warmupText: slot.warmup_text || settings.copy.warmupDefaults[i] || '', difficulty: slot.difficulty, revealMetadata: slot.reveal_metadata,
       };
     });
+    // The sessions table keeps one pack per session; the first round's pack stands in for the mix,
+    // and every round records its own pack in the plan.
+    const packVersionId = plan[0]?.packVersionId ?? ready.livePackVersionIds[0]!;
 
-    let ranked = true;
     this.ctx.db.transaction(() => {
       // Only one live session at a time. A stale one (e.g. renderer reload) is preserved and flagged for the operator.
       const stale = this.ctx.db.prepare("SELECT id FROM sessions WHERE finished_at IS NULL AND status IN ('active','interrupted') AND recovery_pending = 0").all() as { id: string }[];
       for (const s of stale) this.flagForRecovery(s.id, 'superseded_by_new_session');
-      const comp = this.competitions.ensureForCurrent(settings, packVersionId, plan.length);
       this.ctx.db
-        .prepare(`INSERT INTO sessions (id, nickname, status, competition_id, pack_version_id, settings_json, plan_json, round_count, started_at)
-                  VALUES (?, ?, 'active', ?, ?, ?, ?, ?, ?)`)
-        .run(id, nick.value, comp.id, packVersionId, JSON.stringify(settings), JSON.stringify(plan), plan.length, now);
-      ranked = !!comp.id;
+        .prepare(`INSERT INTO sessions (id, nickname, status, pack_version_id, settings_json, plan_json, round_count, started_at)
+                  VALUES (?, ?, 'active', ?, ?, ?, ?, ?)`)
+        .run(id, nick.value, packVersionId, JSON.stringify(settings), JSON.stringify(plan), plan.length, now);
     })();
     this.ctx.log.info('session.created', { sessionId: id, packVersionId });
-    return this.toPlan(this.row(id), ranked);
+    return this.toPlan(this.row(id));
   }
 
-  private toPlan(r: SessionRow, ranked: boolean): SessionPlan {
+  /**
+   * Picks each round from the same round of a randomly chosen live pack, so the packs' easy-to-hard
+   * order is kept while the songs vary from player to player. A song already drawn earlier in the
+   * session is avoided whenever another live pack offers a different one for that round.
+   * Readiness guarantees every live pack has the same, complete set of rounds.
+   */
+  private drawRounds(liveIds: readonly string[]): { packVersionId: string; slot: ReturnType<ContentService['packRounds']>[number] }[] {
+    const packs = liveIds.map((pvId) => ({ pvId, slots: this.content.packRounds(pvId) }));
+    const rounds = Math.min(...packs.map((p) => p.slots.length));
+    const songOf = this.ctx.db.prepare('SELECT song_id FROM question_versions WHERE id = ?');
+    const usedSongs = new Set<string>();
+    const out: { packVersionId: string; slot: ReturnType<ContentService['packRounds']>[number] }[] = [];
+    for (let i = 0; i < rounds; i++) {
+      const candidates = packs
+        .map((p) => ({ packVersionId: p.pvId, slot: p.slots[i]! }))
+        .filter((c) => c.slot.question_version_id)
+        .map((c) => ({ ...c, songId: (songOf.get(c.slot.question_version_id) as { song_id: string }).song_id }));
+      const fresh = candidates.filter((c) => !usedSongs.has(c.songId));
+      const pool = fresh.length > 0 ? fresh : candidates;
+      const pick = pool[randomInt(pool.length)]!;
+      usedSongs.add(pick.songId);
+      out.push({ packVersionId: pick.packVersionId, slot: pick.slot });
+    }
+    return out;
+  }
+
+  private toPlan(r: SessionRow): SessionPlan {
     const settings = this.frozenSettings(r);
     const rounds: PlanRound[] = this.plan(r).map((p) => {
       const qv = this.ctx.db.prepare('SELECT * FROM question_versions WHERE id = ?').get(p.questionVersionId) as {
@@ -120,7 +150,7 @@ export class SessionService {
       };
     });
     return {
-      sessionId: r.id, nickname: r.nickname, settings, rounds, ranked,
+      sessionId: r.id, nickname: r.nickname, settings, rounds,
       maxScore: maximumScore(rounds.length, { correctAnswerPoints: settings.gameplay.correctPoints, maximumSpeedBonus: settings.gameplay.maxSpeedBonus }),
     };
   }
@@ -207,7 +237,7 @@ export class SessionService {
     return { saved: true };
   }
 
-  /** An interrupted round is recorded as 'interrupted' (not a wrong answer) and the session can no longer rank. */
+  /** An interrupted round is recorded as 'interrupted' (not a wrong answer) and is never replayed. */
   interruptRound(sessionId: string, roundIndex: number, reason: string): { recorded: boolean } {
     const r = this.row(sessionId);
     if (r.finished_at) return { recorded: false };
@@ -288,7 +318,7 @@ export class SessionService {
     const rounds = this.rounds(r.id);
     const total = rounds.reduce((a, x) => a + x.round_score, 0);
     const correct = rounds.filter((x) => x.outcome === 'correct').length;
-    const time = rounds.reduce((a, x) => a + rankingTimeMs(x.outcome, x.response_ms, s.gameplay.answerMs), 0) + (r.round_count - rounds.length) * s.gameplay.answerMs;
+    const time = rounds.reduce((a, x) => a + answerTimeMs(x.outcome, x.response_ms, s.gameplay.answerMs), 0) + (r.round_count - rounds.length) * s.gameplay.answerMs;
     this.ctx.db.prepare('UPDATE sessions SET final_score = ?, correct_count = ?, total_answer_ms = ?, finished_at = ? WHERE id = ?').run(total, correct, time, this.ctx.clock.nowIso(), r.id);
     return this.row(r.id);
   }
@@ -310,14 +340,10 @@ export class SessionService {
 
   private summary(r: SessionRow): SessionSummary {
     const s = this.frozenSettings(r);
-    let rank: number | null = null;
-    if (r.status === 'completed' && !r.excluded && r.competition_id) {
-      rank = this.competitions.leaderboard(r.competition_id).entries.find((e) => e.sessionId === r.id)?.rank ?? null;
-    }
     return {
       sessionId: r.id, nickname: r.nickname, finalScore: r.final_score ?? 0, correctCount: r.correct_count ?? 0, totalRounds: r.round_count,
       maxScore: maximumScore(r.round_count, { correctAnswerPoints: s.gameplay.correctPoints, maximumSpeedBonus: s.gameplay.maxSpeedBonus }),
-      performanceTitle: performanceTitle(s, r.correct_count ?? 0), status: r.status, rank,
+      performanceTitle: performanceTitle(s, r.correct_count ?? 0), status: r.status,
     };
   }
 
@@ -341,23 +367,21 @@ export class SessionService {
     if (f.from) { where.push('s.started_at >= ?'); args.push(f.from); }
     if (f.to) { where.push('s.started_at <= ?'); args.push(f.to.length <= 10 ? `${f.to}T23:59:59.999Z` : f.to); }
     const rows = this.ctx.db
-      .prepare(`SELECT s.*, c.name AS competition_name FROM sessions s LEFT JOIN competitions c ON c.id = s.competition_id
-                ${where.length ? `WHERE ${where.join(' AND ')}` : ''} ORDER BY s.started_at DESC LIMIT ?`)
-      .all(...args, f.limit) as (SessionRow & { competition_name: string | null })[];
+      .prepare(`SELECT s.* FROM sessions s ${where.length ? `WHERE ${where.join(' AND ')}` : ''} ORDER BY s.started_at DESC LIMIT ?`)
+      .all(...args, f.limit) as SessionRow[];
     return rows.map((r) => ({
       sessionId: r.id, nickname: r.nickname, status: r.status, startedAt: r.started_at, finishedAt: r.finished_at, finalScore: r.final_score,
-      correctCount: r.correct_count, roundCount: r.round_count, competitionName: r.competition_name, excluded: !!r.excluded,
+      correctCount: r.correct_count, roundCount: r.round_count,
     }));
   }
 
   detail(sessionId: string): SessionDetail {
     const r = this.row(sessionId);
-    const comp = r.competition_id ? (this.ctx.db.prepare('SELECT name FROM competitions WHERE id = ?').get(r.competition_id) as { name: string } | undefined) : undefined;
     const saved = new Map(this.rounds(r.id).map((x) => [x.round_index, x]));
     return {
       sessionId: r.id, nickname: r.nickname, status: r.status, startedAt: r.started_at, finishedAt: r.finished_at, finalScore: r.final_score,
-      correctCount: r.correct_count, roundCount: r.round_count, competitionName: comp?.name ?? null, excluded: !!r.excluded,
-      settings: this.frozenSettings(r), packVersionId: r.pack_version_id, interruption: json(r.interruption_json, null), exclusionReason: r.exclusion_reason,
+      correctCount: r.correct_count, roundCount: r.round_count,
+      settings: this.frozenSettings(r), packVersionId: r.pack_version_id, interruption: json(r.interruption_json, null),
       totalAnswerMs: r.total_answer_ms,
       rounds: this.plan(r).map((p) => {
         const x = saved.get(p.roundIndex);
@@ -373,21 +397,15 @@ export class SessionService {
     };
   }
 
-  setExcluded(sessionId: string, excluded: boolean, reason: string): void {
-    this.row(sessionId);
-    this.ctx.db.prepare('UPDATE sessions SET excluded = ?, exclusion_reason = ? WHERE id = ?').run(excluded ? 1 : 0, excluded ? reason || 'Excluded by operator' : null, sessionId);
-    audit(this.ctx, excluded ? 'session.exclude' : 'session.include', { type: 'session', id: sessionId }, { reason });
-  }
-
   exportCsv(filter: SessionFilter): string {
     const list = this.list({ ...filter, limit: 5000 });
-    const rows: unknown[][] = [['session_id', 'nickname', 'status', 'started_at', 'finished_at', 'final_score', 'correct', 'rounds', 'competition', 'excluded',
+    const rows: unknown[][] = [['session_id', 'nickname', 'status', 'started_at', 'finished_at', 'final_score', 'correct', 'rounds',
       'round', 'question', 'selected_answer', 'correct_answer', 'outcome', 'response_ms', 'base_points', 'speed_bonus', 'round_score']];
     for (const s of list) {
       const d = this.detail(s.sessionId);
-      if (d.rounds.length === 0) rows.push([s.sessionId, s.nickname, s.status, s.startedAt, s.finishedAt, s.finalScore, s.correctCount, s.roundCount, s.competitionName, s.excluded]);
+      if (d.rounds.length === 0) rows.push([s.sessionId, s.nickname, s.status, s.startedAt, s.finishedAt, s.finalScore, s.correctCount, s.roundCount]);
       for (const rd of d.rounds) {
-        rows.push([s.sessionId, s.nickname, s.status, s.startedAt, s.finishedAt, s.finalScore, s.correctCount, s.roundCount, s.competitionName, s.excluded,
+        rows.push([s.sessionId, s.nickname, s.status, s.startedAt, s.finishedAt, s.finalScore, s.correctCount, s.roundCount,
           rd.roundIndex + 1, rd.questionLabel, rd.options.find((o) => o.id === rd.selectedOptionId)?.text ?? '', rd.options.find((o) => o.correct)?.text ?? '',
           rd.outcome ?? 'not_played', rd.responseMs === null ? '' : Math.round(rd.responseMs), rd.basePoints, rd.speedBonus, rd.roundScore]);
       }

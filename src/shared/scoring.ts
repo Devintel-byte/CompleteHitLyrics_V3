@@ -63,8 +63,8 @@ export function maximumScore(roundCount: number, rules: Pick<ScoringRules, 'corr
   return Math.max(0, roundCount) * (Math.max(0, rules.correctAnswerPoints) + Math.max(0, rules.maximumSpeedBonus));
 }
 
-/** Time counted toward leaderboard tie-breaks: timeouts and interruptions count at the full duration. */
-export function rankingTimeMs(outcome: RoundOutcome, responseMs: number | null, answerDurationMs: number): number {
+/** A round's answering time for the session total: timeouts and interruptions count at the full duration. */
+export function answerTimeMs(outcome: RoundOutcome, responseMs: number | null, answerDurationMs: number): number {
   if (outcome === 'timeout' || outcome === 'interrupted' || responseMs === null) return answerDurationMs;
   return clamp(responseMs, 0, answerDurationMs);
 }

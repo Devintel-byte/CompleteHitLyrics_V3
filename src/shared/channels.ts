@@ -7,7 +7,6 @@ export const PlayerChannels = {
   interruptRound: 'player:session:interrupt',
   completeSession: 'player:session:complete',
   abandonSession: 'player:session:abandon',
-  leaderboard: 'player:leaderboard',
   reportState: 'player:report-state',
   requestAdmin: 'player:request-admin',
   operatorResolve: 'player:operator:resolve',
@@ -25,17 +24,6 @@ export const PlayerEvents = {
    * only reliable source.
    */
   visibility: 'player:event:visibility',
-} as const;
-
-/** The dedicated leaderboard display window. Read-only: it can never change anything. */
-export const LeaderboardChannels = {
-  boot: 'board:boot',
-  board: 'board:leaderboard',
-} as const;
-
-export const LeaderboardEvents = {
-  /** Sent when a session finishes or the operator changes settings, so the board refreshes at once. */
-  changed: 'board:event:changed',
 } as const;
 
 export const AdminChannels = {
@@ -63,6 +51,7 @@ export const AdminChannels = {
   packsNewDraft: 'admin:packs:new-draft',
   packsPublish: 'admin:packs:publish',
   packsActivate: 'admin:packs:activate',
+  packsDeactivate: 'admin:packs:deactivate',
   packsArchive: 'admin:packs:archive',
   publishedQuestions: 'admin:packs:published-questions',
   settingsGet: 'admin:settings:get',
@@ -71,10 +60,6 @@ export const AdminChannels = {
   sessionsList: 'admin:sessions:list',
   sessionsGet: 'admin:sessions:get',
   sessionsExportCsv: 'admin:sessions:export-csv',
-  sessionsSetExcluded: 'admin:sessions:set-excluded',
-  competitionsList: 'admin:competitions:list',
-  competitionsStart: 'admin:competitions:start',
-  competitionsLeaderboard: 'admin:competitions:leaderboard',
   backupCreate: 'admin:backup:create',
   backupRestore: 'admin:backup:restore',
   contentExport: 'admin:content:export',

@@ -30,7 +30,7 @@ export function PacksSection() {
         <Button variant="secondary" onClick={() => setImporting(true)} data-testid="import-pack"><UploadSimple size={16} /> Import pack…</Button>
       </div>
 
-      <Card title="Packs" footnote="A pack is the ordered run of songs one player gets. Only one pack is live at a time.">
+      <Card title="Packs" footnote="A pack is an ordered run of songs. Any number can be live: each round of a game is drawn from the same round of one live pack, picked at random, without repeating a song.">
         {list.length === 0 ? (
           <Empty title="No packs yet"
             action={<Button onClick={() => setCreating(true)}><Plus size={16} /> New pack</Button>}>
@@ -219,10 +219,17 @@ function PackEditor({ packId, onClose }: { packId: string; onClose(): void }) {
           )}
           {version.status === 'published' && !version.isActive && (
             <Button data-testid="activate-pack" onClick={async () => {
-              if (await confirm('Make this pack live?', 'New sessions will use this pack. A game already running keeps the pack it started with. If the pack changes, a fresh leaderboard starts automatically.', { confirmLabel: 'Go live', danger: false })) {
+              if (await confirm('Make this pack live?', 'New players get songs drawn from this pack alongside any other live packs: each round comes from the same round of one of them. If an older version of this pack is live, this one replaces it. A game already running is not affected.', { confirmLabel: 'Go live', danger: false })) {
                 if (await run(() => admin().packsActivate({ id: version.id }), 'This pack is now live for new players.')) await pack.reload();
               }
             }}>Make live</Button>
+          )}
+          {version.isActive && (
+            <Button variant="secondary" data-testid="deactivate-pack" onClick={async () => {
+              if (await confirm('Take this pack off live?', 'New players stop getting songs from this pack. If it is the only live pack, the booth stops taking players until another pack is live.', { confirmLabel: 'Take off live' })) {
+                if (await run(() => admin().packsDeactivate({ id: version.id }), 'Pack taken off live.')) await pack.reload();
+              }
+            }}>Take off live</Button>
           )}
           {version.status !== 'draft' && <Button variant="secondary" onClick={async () => { const d = await run(() => admin().packsNewDraft({ id: version.id }), 'New draft created from this version.'); if (d) { await pack.reload(); setSelectedId(d.id); } }}>Edit as new draft</Button>}
           {version.status !== 'draft' && <Button variant="secondary" onClick={() => run(() => admin().contentExport({ packVersionId: version.id }), (r) => r.message)} data-testid="export-pack"><DownloadSimple size={16} /> Export…</Button>}

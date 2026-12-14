@@ -1,6 +1,6 @@
 import { afterEach, describe, expect, it } from 'vitest';
 import { DEFAULT_SETTINGS } from '../../src/shared/settings';
-import { correctOptionId, makeEnv, playSession, seededEnv, type TestEnv } from '../helpers/services';
+import { correctOptionId, makeEnv, playSession, seedTestContent, seededEnv, type TestEnv } from '../helpers/services';
 
 let env: TestEnv;
 afterEach(() => env?.cleanup());
@@ -106,13 +106,13 @@ describe('session lifecycle', () => {
     const after = env.s.sessions.create('After');
     expect(after.settings.gameplay.correctPoints).toBe(2000);
     expect(after.settings.gameplay.answerMs).toBe(8000);
-    // The superseded session is preserved and flagged for the operator, never silently ranked.
+    // The superseded session is preserved and flagged for the operator, never silently dropped.
     expect(env.s.sessions.pendingRecovery().map((p) => p.sessionId)).toEqual([before.sessionId]);
   });
 });
 
 describe('interruption and recovery', () => {
-  it('records interrupted rounds (not wrong) and excludes the session from rankings', async () => {
+  it('records interrupted rounds (not wrong) and lets the session carry on', async () => {
     env = await seededEnv();
     const plan = env.s.sessions.create('Intr');
     env.s.sessions.interruptRound(plan.sessionId, 0, 'focus_lost');
@@ -123,9 +123,7 @@ describe('interruption and recovery', () => {
     for (let i = 1; i < 5; i++) env.s.sessions.submitAnswer({ sessionId: plan.sessionId, roundIndex: i, selectedOptionId: correctOptionId(env.s, plan.sessionId, i), elapsedMs: 0 });
     const summary = env.s.sessions.complete(plan.sessionId);
     expect(summary.status).toBe('interrupted');
-    expect(summary.rank).toBeNull();
-    const board = env.s.competitions.leaderboard(env.s.competitions.active()!.id);
-    expect(board.entries.find((e) => e.sessionId === plan.sessionId)).toBeUndefined();
+    expect(summary.correctCount).toBe(4);
   });
 
   it('flags unfinished sessions on startup, preserves saved rounds and needs an operator decision', async () => {
@@ -146,7 +144,7 @@ describe('interruption and recovery', () => {
     expect(detail.finalScore).toBeGreaterThan(1000);
   });
 
-  it('marks idle/abandoned sessions and keeps them out of rankings', async () => {
+  it('marks idle sessions as abandoned', async () => {
     env = await seededEnv();
     const plan = env.s.sessions.create('Idle');
     env.s.sessions.abandon(plan.sessionId, 'idle_timeout');
@@ -154,36 +152,13 @@ describe('interruption and recovery', () => {
   });
 });
 
-describe('leaderboards and competitions', () => {
-  it('ranks by score, then correct answers, then total time, sharing ties', async () => {
+describe('session history', () => {
+  it('stores no competition for new sessions', async () => {
     env = await seededEnv();
-    playSession(env.s, 'Fast', 'ccccc', 500);
-    playSession(env.s, 'Slow', 'ccccc', 3000);
-    playSession(env.s, 'Twin1', 'cccww', 1000);
-    playSession(env.s, 'Twin2', 'cccww', 1000);
-    const board = env.s.competitions.leaderboard(env.s.competitions.active()!.id);
-    // Twin1/Twin2 are an exact tie: same rank; their display order is only a stable tie-break.
-    expect(board.entries.map((e) => e.rank)).toEqual([1, 2, 3, 3]);
-    expect(Object.fromEntries(board.entries.map((e) => [e.nickname, e.rank]))).toEqual({ Fast: 1, Slow: 2, Twin1: 3, Twin2: 3 });
-  });
-
-  it('starts a new competition when scoring or timer settings change, isolating leaderboards', async () => {
-    env = await seededEnv();
-    playSession(env.s, 'Old', 'ccccc');
-    const first = env.s.competitions.active()!.id;
-    env.s.settings.save({ ...DEFAULT_SETTINGS, gameplay: { ...DEFAULT_SETTINGS.gameplay, maxSpeedBonus: 900 } });
-    playSession(env.s, 'New', 'ccccc');
-    const second = env.s.competitions.active()!.id;
-    expect(second).not.toBe(first);
-    expect(env.s.competitions.leaderboard(first).entries.map((e) => e.nickname)).toEqual(['Old']);
-    expect(env.s.competitions.leaderboard(second).entries.map((e) => e.nickname)).toEqual(['New']);
-  });
-
-  it('honours operator exclusion', async () => {
-    env = await seededEnv();
-    const { plan } = playSession(env.s, 'Cheat', 'ccccc');
-    env.s.sessions.setExcluded(plan.sessionId, true, 'test');
-    expect(env.s.competitions.leaderboard(env.s.competitions.active()!.id).entries).toHaveLength(0);
+    const { plan } = playSession(env.s, 'Ada', 'ccccc');
+    const row = env.s.ctx.db.prepare('SELECT competition_id FROM sessions WHERE id = ?').get(plan.sessionId) as { competition_id: string | null };
+    expect(row.competition_id).toBeNull();
+    expect(env.s.ctx.db.prepare('SELECT COUNT(*) AS n FROM competitions').get()).toEqual({ n: 0 });
   });
 
   it('exports CSV with formula-injection protection', async () => {
@@ -191,6 +166,73 @@ describe('leaderboards and competitions', () => {
     playSession(env.s, '=HYPERLINK(1)', 'c');
     const csv = env.s.sessions.exportCsv({});
     expect(csv).toContain("'=HYPERLINK(1)");
-    expect(csv.split('\r\n')[0]).toContain('session_id');
+    const header = csv.split('\r\n')[0]!;
+    expect(header).toContain('session_id');
+    expect(header).not.toMatch(/competition|excluded/);
+  });
+});
+
+describe('several live packs', () => {
+  /** A second live pack: rounds 1 and 2 hold the same songs as the first pack, swapped over. */
+  async function twoLivePacks() {
+    env = makeEnv();
+    const v = await seedTestContent(env.s, 6);
+    const a = env.s.settings.livePackVersionIds()[0]!;
+    const pv = env.s.content.createPack('Second Pack');
+    const order = [v[1]!, v[0]!, v[2]!, v[5]!, v[4]!];
+    env.s.content.savePackDraft(pv.id, pv.rounds.map((round, i) => ({ ...round, questionVersionId: order[i]! })));
+    const b = env.s.content.publishPack(pv.id).id;
+    env.s.content.activatePack(b);
+    return { a, b, v, slots: (id: string) => env.s.content.packRounds(id).map((r) => r.question_version_id) };
+  }
+  const questionsOf = (sessionId: string) => env.s.sessions.detail(sessionId).rounds.map((r) => r.questionVersionId);
+
+  it('keeps both packs live and draws each round from the same round of one of them', async () => {
+    const { a, b, slots } = await twoLivePacks();
+    expect(env.s.settings.livePackVersionIds()).toEqual([a, b]);
+    expect(env.s.content.readiness().ready).toBe(true);
+    const [sa, sb] = [slots(a), slots(b)];
+    const used = new Set<string>();
+    for (let n = 0; n < 40; n++) {
+      const plan = env.s.sessions.create(`P${n}`);
+      const qs = questionsOf(plan.sessionId);
+      qs.forEach((q, i) => {
+        expect([sa[i], sb[i]]).toContain(q);
+        used.add(q === sa[i] && q !== sb[i] ? 'A' : q === sb[i] && q !== sa[i] ? 'B' : 'both');
+      });
+      // Rounds 1 and 2 hold the same two songs in both packs: a song is never played twice.
+      expect(new Set(qs).size).toBe(qs.length);
+    }
+    // Forty draws use both packs.
+    expect(used.has('A') && used.has('B')).toBe(true);
+  });
+
+  it('a newer version of a live pack replaces the older one, and taking a pack off live removes it', async () => {
+    const { a, b } = await twoLivePacks();
+    const next = env.s.content.newPackDraft(a);
+    const a2 = env.s.content.publishPack(next.id).id;
+    env.s.content.activatePack(a2);
+    expect(env.s.settings.livePackVersionIds()).toEqual([b, a2]);
+    env.s.content.deactivatePack(b);
+    expect(env.s.settings.livePackVersionIds()).toEqual([a2]);
+    env.s.content.deactivatePack(a2);
+    expect(env.s.content.readiness().ready).toBe(false);
+  });
+
+  it('blocks play while any live pack is broken, naming it', async () => {
+    const { b } = await twoLivePacks();
+    env.s.settings.save({ ...DEFAULT_SETTINGS, gameplay: { ...DEFAULT_SETTINGS.gameplay, songsPerSession: 4 } });
+    const r = env.s.content.readiness();
+    expect(r.ready).toBe(false);
+    expect(r.reasons.join(' ')).toContain('Second Pack');
+    expect(r.livePackVersionIds).toContain(b);
+  });
+
+  it('reads the single live pack stored by older versions', async () => {
+    env = await seededEnv();
+    const id = env.s.settings.livePackVersionIds()[0]!;
+    env.s.ctx.db.prepare("UPDATE app_settings SET value_json = ? WHERE key = 'active_pack_version_id'").run(JSON.stringify(id));
+    expect(env.s.settings.livePackVersionIds()).toEqual([id]);
+    expect(env.s.content.readiness().ready).toBe(true);
   });
 });

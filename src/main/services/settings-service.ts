@@ -43,8 +43,25 @@ export class SettingsService {
       .prepare('INSERT INTO app_settings (key, value_json, updated_at) VALUES (?, ?, ?) ON CONFLICT(key) DO UPDATE SET value_json = excluded.value_json, updated_at = excluded.updated_at')
       .run(key, JSON.stringify(value), this.ctx.clock.nowIso());
   }
-  activePackVersionId(): string | null { return this.getValue(ACTIVE_PACK_KEY); }
-  setActivePackVersionId(id: string | null): void { this.setValue(ACTIVE_PACK_KEY, id); }
+  /**
+   * The pack versions that are live. Any number can be live at once; each session draws its songs
+   * from all of them. The value used to be a single id (one live pack), which still reads correctly.
+   */
+  livePackVersionIds(): string[] {
+    const row = this.ctx.db.prepare('SELECT value_json FROM app_settings WHERE key = ?').get(ACTIVE_PACK_KEY) as { value_json: string } | undefined;
+    if (!row) return [];
+    try {
+      const v: unknown = JSON.parse(row.value_json);
+      if (typeof v === 'string') return [v];
+      if (Array.isArray(v)) return [...new Set(v.filter((x): x is string => typeof x === 'string'))];
+    } catch { /* unreadable: treat as none live */ }
+    return [];
+  }
+  setLivePackVersionIds(ids: readonly string[]): void {
+    this.ctx.db
+      .prepare('INSERT INTO app_settings (key, value_json, updated_at) VALUES (?, ?, ?) ON CONFLICT(key) DO UPDATE SET value_json = excluded.value_json, updated_at = excluded.updated_at')
+      .run(ACTIVE_PACK_KEY, JSON.stringify([...new Set(ids)]), this.ctx.clock.nowIso());
+  }
   lastBackupAt(): string | null { return this.getValue(LAST_BACKUP_KEY); }
   setLastBackupAt(iso: string): void { this.setValue(LAST_BACKUP_KEY, iso); }
 }

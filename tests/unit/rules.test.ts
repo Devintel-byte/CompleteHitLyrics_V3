@@ -1,6 +1,5 @@
 import { describe, expect, it } from 'vitest';
-import { computeRoundScore, maximumScore, rankingTimeMs } from '../../src/shared/scoring';
-import { rankEntries } from '../../src/shared/ranking';
+import { computeRoundScore, maximumScore, answerTimeMs } from '../../src/shared/scoring';
 import { validateNickname } from '../../src/shared/nickname';
 import { displaySeconds, remainingFraction, remainingMs, parseTimestamp } from '../../src/shared/timing';
 import { csvCell, displayLength, normaliseForComparison } from '../../src/shared/text';
@@ -37,22 +36,10 @@ describe('scoring', () => {
     expect(maximumScore(3, { correctAnswerPoints: 200, maximumSpeedBonus: 50 })).toBe(750);
   });
 
-  it('counts timeouts at full duration for ranking time', () => {
-    expect(rankingTimeMs('timeout', 5000, 5000)).toBe(5000);
-    expect(rankingTimeMs('interrupted', null, 5000)).toBe(5000);
-    expect(rankingTimeMs('incorrect', 1200, 5000)).toBe(1200);
-  });
-});
-
-describe('ranking', () => {
-  const e = (id: string, score: number, correct: number, time: number, at = '2026-01-01') => ({ sessionId: id, nickname: id, score, correctCount: correct, totalAnswerMs: time, startedAt: at });
-  it('orders by score, correct count, then time; shares exact ties', () => {
-    const r = rankEntries([e('d', 1000, 1, 100), e('a', 3000, 2, 900), e('b', 3000, 3, 900), e('c', 3000, 2, 500), e('c2', 3000, 2, 500, '2025-01-01')]);
-    expect(r.map((x) => [x.sessionId, x.rank])).toEqual([['b', 1], ['c2', 2], ['c', 2], ['a', 4], ['d', 5]]);
-  });
-  it('start time does not change rank', () => {
-    const r = rankEntries([e('late', 10, 1, 10, '2026-12-31'), e('early', 10, 1, 10, '2020-01-01')]);
-    expect(r.every((x) => x.rank === 1)).toBe(true);
+  it('counts timeouts at full duration in the total answer time', () => {
+    expect(answerTimeMs('timeout', 5000, 5000)).toBe(5000);
+    expect(answerTimeMs('interrupted', null, 5000)).toBe(5000);
+    expect(answerTimeMs('incorrect', 1200, 5000)).toBe(1200);
   });
 });
 
@@ -148,7 +135,12 @@ describe('settings', () => {
     expect(SettingsSchema.safeParse({ ...DEFAULT_SETTINGS, theme: { ...DEFAULT_SETTINGS.theme, colors: { ...DEFAULT_SETTINGS.theme.colors, primary: 'red' } } }).success).toBe(false);
     expect(SettingsSchema.safeParse({ ...DEFAULT_SETTINGS, theme: { ...DEFAULT_SETTINGS.theme, fontScale: 3 } }).success).toBe(false);
     expect(SettingsSchema.safeParse({ ...DEFAULT_SETTINGS, captions: { ...DEFAULT_SETTINGS.captions, fontScale: 99 } }).success).toBe(false);
-    expect(SettingsSchema.safeParse({ ...DEFAULT_SETTINGS, screens: { ...DEFAULT_SETTINGS.screens, leaderboard: { ...DEFAULT_SETTINGS.screens.leaderboard, size: 999 } } }).success).toBe(false);
+  });
+  it('loads settings saved before the leaderboard was removed, dropping its keys', () => {
+    const old = { display: { leaderboardVisible: true, leaderboardSize: 10 }, screens: { leaderboard: { enabled: true, displayId: 2, size: 10, refreshSeconds: 20 } } };
+    const parsed = SettingsSchema.parse(mergeSettings(DEFAULT_SETTINGS, old));
+    expect(parsed.display).not.toHaveProperty('leaderboardVisible');
+    expect(parsed.screens).not.toHaveProperty('leaderboard');
   });
   it('merges partial stored settings over defaults without prototype pollution', () => {
     const merged = mergeSettings(DEFAULT_SETTINGS, JSON.parse('{"gameplay":{"answerMs":7000},"__proto__":{"x":1}}')) as typeof DEFAULT_SETTINGS;

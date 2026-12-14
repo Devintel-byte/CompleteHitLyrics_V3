@@ -37,9 +37,7 @@ export const SettingsSchema = z.object({
   }),
   display: z.object({
     reducedMotion: z.enum(['system', 'on', 'off']),
-    leaderboardVisible: z.boolean(),
     performanceTitlesEnabled: z.boolean(),
-    leaderboardSize: z.number().int().min(3).max(25),
   }),
   copy: z.object({
     attractHeading: copyText(28),
@@ -94,15 +92,6 @@ export const SettingsSchema = z.object({
      * by ordinary means. This is an application-level kiosk, not operating-system lockdown.
      */
     kiosk: z.boolean(),
-    leaderboard: z.object({
-      /** Run a dedicated fullscreen leaderboard window on its own display. */
-      enabled: z.boolean(),
-      displayId: z.number().int().nullable(),
-      /** How many places the big screen shows (independent of the player screen). */
-      size: z.number().int().min(3).max(50),
-      /** Seconds between automatic refreshes; it also refreshes the moment a session ends. */
-      refreshSeconds: z.number().int().min(5).max(300),
-    }),
   }),
 });
 
@@ -130,7 +119,7 @@ export const DEFAULT_SETTINGS: Settings = {
     sound: true,
     reducedMotion: 'burst-small',
   },
-  display: { reducedMotion: 'system', leaderboardVisible: true, performanceTitlesEnabled: true, leaderboardSize: 10 },
+  display: { reducedMotion: 'system', performanceTitlesEnabled: true },
   copy: {
     attractHeading: 'COMPLETE THE HIT',
     attractSubheading: 'Know your hits?',
@@ -158,7 +147,6 @@ export const DEFAULT_SETTINGS: Settings = {
     gameDisplayId: null,
     gameFullscreen: true,
     kiosk: false,
-    leaderboard: { enabled: false, displayId: null, size: 10, refreshSeconds: 20 },
   },
 };
 
@@ -210,15 +198,4 @@ export function performanceTitle(settings: Settings, correctCount: number): stri
   if (!settings.display.performanceTitlesEnabled) return null;
   const sorted = [...settings.copy.performanceTitles].sort((a, b) => b.minCorrect - a.minCorrect);
   return sorted.find((t) => correctCount >= t.minCorrect)?.title ?? null;
-}
-
-/** Values that make two leaderboards incomparable. */
-export function competitionConfig(settings: Settings, packVersionId: string, roundCount: number) {
-  return {
-    packVersionId,
-    roundCount,
-    answerMs: settings.gameplay.answerMs,
-    correctPoints: settings.gameplay.correctPoints,
-    maxSpeedBonus: settings.gameplay.maxSpeedBonus,
-  };
 }

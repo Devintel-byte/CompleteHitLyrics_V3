@@ -11,7 +11,7 @@ async function assertFits(page: Page, label: string) {
   const m = await page.evaluate(() => ({
     sw: document.documentElement.scrollWidth, cw: document.documentElement.clientWidth,
     sh: document.documentElement.scrollHeight, ch: document.documentElement.clientHeight,
-    outside: [...document.querySelectorAll('button, h1, .answer, .timer, .chip')].filter((el) => {
+    outside: [...document.querySelectorAll('button, h1, .answer, .timer, .chip, .reveal-meta, .sponsor')].filter((el) => {
       const r = el.getBoundingClientRect();
       return r.width > 0 && (r.right > window.innerWidth + 1 || r.bottom > window.innerHeight + 1 || r.left < -1);
     }).map((el) => el.textContent?.slice(0, 40)),
@@ -20,9 +20,10 @@ async function assertFits(page: Page, label: string) {
   expect(m.outside, `${label}: elements outside viewport`).toEqual([]);
 }
 
-for (const size of [{ w: 1024, h: 600 }, { w: 1280, h: 720 }, { w: 1920, h: 1080 }]) {
+for (const size of [{ w: 1024, h: 600 }, { w: 1280, h: 720 }, { w: 1280, h: 800 }, { w: 1366, h: 768 }, { w: 1920, h: 1080 }]) {
   test(`layout fits at ${size.w}x${size.h} with long answers and nickname`, async () => {
-    const dir = await prepareDataDir({ answers: LONG });
+    // The song title under the answers on the reveal is the line most likely to fall off the bottom.
+    const dir = await prepareDataDir({ answers: LONG, reveal: (r) => ({ songTitle: `The Longest Song Title In The Whole Festival Pack ${r + 1}`, artist: 'An Artist With A Long Stage Name' }) });
     const { app, page } = await launch(dir);
     try {
       await app.evaluate(({ BrowserWindow }, s) => { const w = BrowserWindow.getAllWindows()[0]!; w.setMinimumSize(800, 500); w.setContentSize(s.w, s.h); }, size);
@@ -57,8 +58,6 @@ for (const size of [{ w: 1024, h: 600 }, { w: 1280, h: 720 }, { w: 1920, h: 1080
       await expect(page.getByTestId('screen-results')).toBeVisible({ timeout: 15000 });
       await assertFits(page, 'results');
       await page.screenshot({ path: `test-results/layout-${tag}-results.png` });
-      await page.getByTestId('results-leaderboard').click();
-      await assertFits(page, 'leaderboard');
     } finally {
       await app.close();
       cleanup(dir);

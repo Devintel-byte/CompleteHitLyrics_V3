@@ -290,7 +290,7 @@ export class ContentService {
     const rounds = this.packRounds(row.id);
     return {
       id: row.id, packId: row.pack_id, version: row.version, status: row.status, createdAt: row.created_at, publishedAt: row.published_at,
-      isActive: this.settings.activePackVersionId() === row.id, issues: this.validatePackVersion(row.id),
+      isActive: this.settings.livePackVersionIds().includes(row.id), issues: this.validatePackVersion(row.id),
       rounds: rounds.map((r) => ({
         position: r.position, questionVersionId: r.question_version_id, warmupText: r.warmup_text, difficulty: r.difficulty, revealMetadata: r.reveal_metadata,
         questionLabel: r.question_version_id ? (this.questionFacts(r.question_version_id)?.label ?? null) : null,
@@ -358,14 +358,26 @@ export class ContentService {
     if (row.status !== 'published') throw new AppError('INVALID_STATE', 'Only published pack versions can be made live.');
     const issues = this.validatePackVersion(packVersionId);
     if (hasErrors(issues)) throw new AppError('VALIDATION', 'This pack does not match current settings.', issues.filter((i) => i.severity === 'error').map((i) => i.message));
-    this.settings.setActivePackVersionId(packVersionId);
-    audit(this.ctx, 'pack.activate', { type: 'pack_version', id: packVersionId }, {}, actor);
+    // Adds this pack to the live set. Only one version of a pack is live at a time, so a newer
+    // version replaces the older one rather than doubling that pack's share of the draw.
+    const sameP = new Set((this.ctx.db.prepare('SELECT id FROM pack_versions WHERE pack_id = ?').all(row.pack_id) as { id: string }[]).map((v) => v.id));
+    const live = this.settings.livePackVersionIds().filter((id) => !sameP.has(id));
+    this.settings.setLivePackVersionIds([...live, packVersionId]);
+    audit(this.ctx, 'pack.activate', { type: 'pack_version', id: packVersionId }, { live: live.length + 1 }, actor);
+  }
+
+  /** Takes a pack version off the live set. New sessions stop drawing songs from it. */
+  deactivatePack(packVersionId: string, actor = 'operator'): void {
+    const live = this.settings.livePackVersionIds();
+    if (!live.includes(packVersionId)) return;
+    this.settings.setLivePackVersionIds(live.filter((id) => id !== packVersionId));
+    audit(this.ctx, 'pack.deactivate', { type: 'pack_version', id: packVersionId }, { live: live.length - 1 }, actor);
   }
 
   archivePack(packId: string): void {
-    const active = this.settings.activePackVersionId();
+    const live = this.settings.livePackVersionIds();
     const versions = this.ctx.db.prepare('SELECT id FROM pack_versions WHERE pack_id = ?').all(packId) as { id: string }[];
-    if (active && versions.some((v) => v.id === active)) throw new AppError('IN_USE', 'This pack is live. Make another pack live first.');
+    if (versions.some((v) => live.includes(v.id))) throw new AppError('IN_USE', 'This pack is live. Take it off live first.');
     this.ctx.db.transaction(() => {
       this.ctx.db.prepare('UPDATE packs SET archived_at = ? WHERE id = ?').run(this.ctx.clock.nowIso(), packId);
       this.ctx.db.prepare("UPDATE pack_versions SET status = 'archived' WHERE pack_id = ? AND status = 'published'").run(packId);
@@ -374,7 +386,7 @@ export class ContentService {
   }
 
   listPacks(): PackListItem[] {
-    const active = this.settings.activePackVersionId();
+    const live = this.settings.livePackVersionIds();
     const packs = this.ctx.db.prepare('SELECT * FROM packs ORDER BY name COLLATE NOCASE').all() as { id: string; name: string; archived_at: string | null }[];
     return packs.map((p) => ({
       packId: p.id, name: p.name, archived: !!p.archived_at,
@@ -382,7 +394,7 @@ export class ContentService {
         `SELECT pv.id, pv.version, pv.status, (SELECT COUNT(*) FROM pack_rounds pr WHERE pr.pack_version_id = pv.id) AS roundCount
          FROM pack_versions pv WHERE pv.pack_id = ? ORDER BY pv.version DESC`,
       ).all(p.id) as { id: string; version: number; status: string; roundCount: number }[])
-        .map((v) => ({ ...v, isActive: v.id === active })),
+        .map((v) => ({ ...v, isActive: live.includes(v.id) })),
     }));
   }
 
@@ -398,19 +410,23 @@ export class ContentService {
   }
 
   // ------------------------------------------------------------------ readiness
-  readiness(): { ready: boolean; reasons: string[]; activePackVersionId: string | null } {
+  /**
+   * Ready when at least one pack is live and every live pack is playable. A broken live pack blocks
+   * play rather than being skipped silently, so the operator always knows what the draw contains.
+   */
+  readiness(): { ready: boolean; reasons: string[]; livePackVersionIds: string[] } {
     const reasons: string[] = [];
-    const active = this.settings.activePackVersionId();
-    if (!active) reasons.push('No pack is live. Publish a pack and make it live.');
-    else {
-      const row = this.ctx.db.prepare('SELECT status FROM pack_versions WHERE id = ?').get(active) as { status: Status } | undefined;
-      if (!row) reasons.push('The live pack no longer exists.');
-      else {
-        if (row.status !== 'published') reasons.push('The live pack version is not published.');
-        for (const i of this.validatePackVersion(active)) if (i.severity === 'error') reasons.push(i.message);
-      }
+    const live = this.settings.livePackVersionIds();
+    if (live.length === 0) reasons.push('No pack is live. Publish a pack and make it live.');
+    for (const id of live) {
+      const row = this.ctx.db.prepare('SELECT status FROM pack_versions WHERE id = ?').get(id) as { status: Status } | undefined;
+      if (!row) { reasons.push('A live pack no longer exists. Take it off live in Packs.'); continue; }
+      const name = this.packName(id);
+      const label = name ? `"${name.name}" v${name.version}` : 'A live pack';
+      if (row.status !== 'published') reasons.push(`${label} is not published.`);
+      for (const i of this.validatePackVersion(id)) if (i.severity === 'error') reasons.push(live.length > 1 ? `${label}: ${i.message}` : i.message);
     }
-    return { ready: reasons.length === 0, reasons, activePackVersionId: active };
+    return { ready: reasons.length === 0, reasons, livePackVersionIds: live };
   }
 
   invalidPublishedContent(): { label: string; issues: string[] }[] {
